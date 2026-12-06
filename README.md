@@ -4,7 +4,7 @@
 
 - **Author:** Lluis Eriksson (Independent Researcher, Östersund, Sweden; `editor@airr.science`)
 - **AIRR.SCIENCE Record:** <https://airr.science/papers/ARR-2026-2PYSR8HXMA8RD8RV/>
-- **Release Tag:** `v1.0.0`
+- **Release Tag:** `v1.0.1`
 - **Licenses:** Manuscript `CC-BY-4.0`, Code (`src/`, `lean/`, `tests/`) `MIT`, Data & Metadata `CC0-1.0`
 
 ## Contents
