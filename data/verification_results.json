@@ -1,0 +1,98 @@
+{
+  "bench_4d": {
+    "a_exact": 0.2644,
+    "a_direct": 0.2644,
+    "a_direct_error": 0.0,
+    "a_rot_direct": 0.0,
+    "fitted_rapid_slope": 0.2644007860731759,
+    "fitted_rapid_slope_error": 7.860731758846384e-07,
+    "fitted_rapid_intercept": 0.0941910847200354,
+    "fitted_corridor_slope": 0.2644291960329158,
+    "fitted_corridor_slope_error": 2.9196032915790315e-05,
+    "q_over_at_min_1e4_1e1": 0.9964817078707642,
+    "q_over_at_max_1e4_1e1": 0.9999968271805615,
+    "rot_max_entropy_drift": 3.219646771412954e-15,
+    "rot_min_q_over_t": 5.8e-09,
+    "rot_rapid_power_at_1e7": -7.771561172376096e-09
+  },
+  "full_superoperator_crosscheck": {
+    "ell2": {
+      "ell": 2,
+      "dim": 10,
+      "superop_dim": 100,
+      "pq_coherence_max": 0.0,
+      "bulk_offdiag_max": 0.0,
+      "power_rel_error": 7.663648825677682e-14,
+      "q_abs_error": 3.3881317890172014e-21
+    },
+    "ell3": {
+      "ell": 3,
+      "dim": 14,
+      "superop_dim": 196,
+      "pq_coherence_max": 0.0,
+      "bulk_offdiag_max": 0.0,
+      "power_rel_error": 0.0,
+      "q_abs_error": 0.0
+    }
+  },
+  "ssh_completeness": {
+    "zeta_037": {
+      "zeta": 0.37,
+      "max_w_far_error": 1.734723475976807e-17,
+      "max_leakage_sum_error": 1.0408340855860843e-17,
+      "fitted_logical_slope": -3.9770090947263577,
+      "exact_4_log_zeta": -3.9770090933754676,
+      "logical_slope_error": 1.3508900664760404e-09,
+      "fitted_leakage_slope": -1.9885045473187402,
+      "exact_2_log_zeta": -1.9885045466877338,
+      "leakage_slope_error": 6.31006358275954e-10
+    },
+    "zeta_072": {
+      "zeta": 0.72,
+      "max_w_far_error": 2.3592239273284576e-16,
+      "max_leakage_sum_error": 2.3592239273284576e-16,
+      "fitted_logical_slope": -1.3140674894710902,
+      "exact_4_log_zeta": -1.3140162678881444,
+      "logical_slope_error": 5.122158294579293e-05,
+      "fitted_leakage_slope": -0.6570099398761573,
+      "exact_2_log_zeta": -0.6570081339440722,
+      "leakage_slope_error": 1.8059320850971616e-06
+    }
+  },
+  "gkls_fixed_latency_exponents": {
+    "exact_filter": {
+      "fitted_rate": 1.3126100671964316,
+      "theoretical_rate": 1.3140162678881444,
+      "relative_diff": 0.0010701547051413865
+    },
+    "soft_q0": {
+      "fitted_rate": 0.6332228826770407,
+      "theoretical_rate": 0.6570081339440722,
+      "relative_diff": 0.036202369557050536
+    },
+    "soft_qm": {
+      "fitted_rate": 1.0128424998716465,
+      "theoretical_rate": 0.9855122009161084,
+      "relative_diff": 0.027732075696406996
+    },
+    "critical_q2m": {
+      "fitted_rate": 1.2757145656781415,
+      "theoretical_rate": 1.3140162678881444,
+      "relative_diff": 0.029148575360912796
+    }
+  },
+  "gkls_rapid_ell8": {
+    "ell": 8,
+    "dim": 34,
+    "eps": 0.002,
+    "a_far_exact": 5.534531409280791e-06,
+    "fitted_slope": 5.534699117645749e-06,
+    "slope_rel_error": 3.0302179634771473e-05,
+    "fitted_intercept": 0.00014589519544645999,
+    "ideal_plateau_at_1e6": 3.9396041984218755e-05
+  },
+  "figures": [
+    "fig1_ssh_maintenance.pdf",
+    "fig2_spectral_and_4d.pdf"
+  ]
+}

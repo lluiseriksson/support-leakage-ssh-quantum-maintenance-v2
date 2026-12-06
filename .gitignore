@@ -1,0 +1,14 @@
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*_unstamped.pdf
+*.olean
+__pycache__/
+.pytest_cache/
+.lake/

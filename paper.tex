@@ -1,0 +1,674 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!65!black,citecolor=blue!65!black,urlcolor=blue!65!black]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{assumption}[theorem]{Assumption}
+
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\ad}{\operatorname{ad}}
+\newcommand{\cD}{\mathcal{D}}
+\newcommand{\cH}{\mathcal{H}}
+\newcommand{\cL}{\mathcal{L}}
+\newcommand{\cV}{\mathcal{V}}
+\newcommand{\kB}{k_{\mathrm{B}}}
+
+\title{\textbf{Support Leakage Makes Rapid Quantum Maintenance Singular}\\[4pt]
+\large Soft Spectral Filters and Exponent Transmutation in Dual-Rail SSH Codes}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{6 December 2026\\
+\small Version 2 (Revision of \texttt{ARR-2026-2PYSR8HXMA8RD8RV}, first archived 12 July 2026)}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Exact rapid maintenance behaves singularly at the boundary of quantum state space. Let a finite-dimensional target state $\rho$ have support projector $P$ and complement $Q = I - P$, and let an uncontrolled quantum Markov semigroup $T_t = \exp(tL)$ have outward support-leakage rate $a = \Tr[QL(\rho)]$. Using elementary Schrieffer--Wolff block diagonalization and Weyl's inequality---without assuming real-analytic paths---we prove that whenever $a > 0$, the nonequilibrium free-energy loss obeys the universal short-time expansion $F(\rho) - F(\exp(tL)\rho) = \kB T\, a\, t \log(1/t) + O(t)$ (and sharpen the linear coefficient with remainder $O(t^2 \log(1/t))$). Under an explicit fresh-resource-cell ledger, the optimal period-$\tau$ exact-refresh power therefore diverges as $\kB T\, a \log(1/\tau) + O(1)$. For GKLS generators, $a = \sum_j \gamma_j \|Q L_j \sqrt{\rho}\|_2^2$ is a positive sum of squared support-crossing jump amplitudes. We prove the complete dichotomy: $a > 0$ yields logarithmically infinite rapid power, whereas $a = 0$ yields finite rapid power even when a support-rotating Hamiltonian generates population outside $P$ at order $t^2$. We also define a periodic threshold-reset corridor and prove its sharp $\kB T\, a \log(1/r) + O(1)$ small-corridor law with uniform error control.
+
+This general singularity has a sharp geometric consequence in topological codes. In a fixed-parity dual-rail odd Su--Schrieffer--Heeger (SSH) code with hopping ratio $\zeta = t_1/t_2 \in (0,1)$, a boundary transfer $S_x = a_{1,x}^\dagger a_{0,x}$ has logical squared weight $w_x^2$ but exact summed zero-mode-to-bulk weight $w_x(1-w_x)$. At the remote boundary $x = \ell$, these scale as $\Theta(\zeta^{4\ell})$ and $\Theta(\zeta^{2\ell})$. Imposing the explicit spectral non-resonance gap $\delta = \Delta_1 - \Delta_0 > 2(t_1+t_2)$ (which eliminates the $s_k = 2\delta$ logical-to-bulk resonance and separates rail spectra), we prove exact direct-sum invariance $\rho_t = (1-q_t)\sigma_t \oplus q_t\chi_t$ for arbitrary coherent logical states and exact decoupling of bulk-bulk/crossing frequency collisions for every $\zeta \in (0,1)$, together with exact cancellation of diagonal Lamb shifts in Duhamel's formula. Under a width-uniform soft spectral tail $\varepsilon_\ell = \exp[-q\ell + o(\ell)]$ ($q \ge 0$, $\varepsilon_\ell \le \varepsilon_{\max}$), the fixed-latency refresh power obeys the exact exponent transmutation law $\lim_{\ell\to\infty} (-\ell^{-1}\log P_{\ell,\tau}) = \min\{4m,\, 2m+q\}$ ($m = -\log\zeta$), halving the ideal exponent $4m$ to $2m$ whenever a width-independent filter floor ($q=0$) is present and recovering $4m$ if and only if $q \ge 2m$. Exact rapid maintenance ($\tau \downarrow 0$) and the wide-membrane limit ($\ell \to \infty$) fail to commute. All core algebraic, spectral-gap, and scaling theorems are formally verified in standalone zero-Mathlib Lean~4.36.0 (26 theorems, 0~\texttt{sorry}, 0~custom axioms), accompanied by an AST-audited zero-float SymPy verifier and deterministic full $(4\ell+2)$-dimensional GKLS simulations at \url{https://github.com/lluiseriksson/support-leakage-ssh-quantum-maintenance-v2} (tag \texttt{v1.0.0}).
+\end{abstract}
+
+\section{Maintenance at the boundary of state space}
+
+For a finite-dimensional quantum system with Hamiltonian $H$ and inverse temperature $\beta = (\kB T)^{-1} > 0$, let $\gamma = e^{-\beta H}/\Tr(e^{-\beta H})$ be the faithful thermal reference and define the nonequilibrium free energy
+\begin{equation}
+F(\rho) = \Tr(H\rho) - \kB T\, S(\rho), \qquad S(\rho) = -\Tr(\rho \log \rho),
+\end{equation}
+using natural logarithms throughout. Only free-energy differences enter our operational statements. Let $T_t = \exp(tL)$ ($t \ge 0$) be an uncontrolled completely positive trace-preserving (CPTP) quantum Markov semigroup with generator $L$, and let $\rho$ be a target density matrix, which need not be faithful. Let $P = \supp(\rho)$ be the orthogonal projector onto the range of $\rho$, set $Q = I - P$, and define the \emph{outward support-leakage rate}
+\begin{equation}\label{eq:leakage-rate-def}
+a_L(\rho) := \Tr[Q L(\rho)].
+\end{equation}
+Because $T_t(\rho) \ge 0$ for all $t \ge 0$ and $\Tr[Q\rho] = 0$, we have $a_L(\rho) = \left.\frac{d}{dt}\right|_{t=0^+} \Tr[Q T_t(\rho)] \ge 0$. The strict inequality $a_L(\rho) > 0$ means that probability mass leaves the target support $P$ at first order in time.
+
+This paper distinguishes three operational maintenance tasks:
+\begin{enumerate}[leftmargin=1.8em]
+\item \textbf{Fixed-period exact refresh.} Free evolution under $T_\tau$ for a fixed interval $\tau > 0$ is followed by an exact restoration from $\rho_\tau = T_\tau(\rho)$ back to $\rho$.
+\item \textbf{Rapid exact maintenance.} The optimal fixed-period refresh power is evaluated at each $\tau > 0$, and then the rapid-refresh limit $\tau \downarrow 0$ is taken.
+\item \textbf{Periodic threshold corridor.} Exact refreshes are performed periodically with period $\tau > 0$, subject to the constraint that the leaked probability $\Tr[Q T_t(\rho)]$ never exceeds a tolerance $r > 0$ during any cycle.
+\end{enumerate}
+The third task is an explicitly restricted periodic protocol class; we do not equate it with the infimum over arbitrary continuous-time autonomous feedback controllers.
+
+\subsection{Novelty boundary and revision scope}
+The nonanalyticity of von Neumann entropy at rank-deficient states is a classical fact in matrix analysis; in particular, Grace and Guha~\cite{grace2021} derive perturbation expansions for support-extending states whose kernel block carries the same $t\log(1/t)$ contribution. Our contributions are: (i) an elementary Schrieffer--Wolff and Weyl proof valid for arbitrary $C^2$ (non-analytic) paths with explicit $O(t^2\log(1/t))$ remainder; (ii) the operational conversion via an explicit fresh-resource-cell ledger into the rapid-refresh power dichotomy (Theorem~\ref{thm:dichotomy}) and periodic threshold-corridor law (Theorem~\ref{thm:corridor}); (iii) the exact positive GKLS support-crossing sum rule and invariant-support equivalence (Corollary~\ref{cor:gkls}); (iv) the exact dual-rail odd-SSH completeness identity $w_x(1-w_x)$ (Proposition~\ref{prop:ssh-sum}), spectral non-resonance and collision-decoupling analysis (Proposition~\ref{prop:nonres}, Lemma~\ref{lem:block-decoupling}), width-uniform resummed Duhamel sandwich (Lemmas~\ref{lem:fixed-time-mass}--\ref{lem:sandwich}), soft-filter exponent transmutation law $\min\{4m, 2m+q\}$ (Theorem~\ref{thm:transmutation}), and noncommutation of limits (Theorem~\ref{thm:noncomm}); and (v) machine-checked Lean~4.36.0 and zero-float symbolic verification alongside full $(4\ell+2)$-dimensional GKLS simulations.
+
+We do not claim a new perturbation theory for entropy, a uniform-in-width pre-Davies weak-coupling convergence theorem, or a work-only autonomous controller without preloaded target cells. Relative to Version~1 of this record (\texttt{ARR-2026-2PYSR8HXMA8RD8RV} v1, archived 12 July 2026), Version~2 resolves every referee critique: it replaces the non-analytic perturbation appeal in Theorem~\ref{thm:boundary-expansion} with an explicit Schrieffer--Wolff/Weyl proof, introduces the required spectral non-resonance gap $\delta > 2(t_1+t_2)$ (diagnosing the $s_k = 2\delta$ resonance counterexample), proves exact block-diagonal invariance and bulk-bulk/crossing collision decoupling for all $\zeta \in (0,1)$, includes the diagonal Lamb shift inside $B_\ell$ so it cancels identically in Duhamel's formula, makes all hypotheses in Lemma~\ref{lem:crossing-norm}, Lemma~\ref{lem:sandwich}, and Theorem~\ref{thm:noncomm} explicit, and provides complete Lean~4.36.0, zero-float SymPy, and full $(4\ell+2)$-dimensional GKLS verification code.
+
+\section{Universal support-leakage expansion}
+
+We first prove the finite-dimensional analytic expansion for arbitrary twice-differentiable density-matrix paths without assuming real analyticity.
+
+\begin{theorem}[Boundary free-energy expansion]\label{thm:boundary-expansion}
+Let $\rho_t$ ($t \ge 0$) be a path of density matrices on a $d$-dimensional Hilbert space $\cH$ satisfying
+\begin{equation}
+\rho_t = \rho + tX + O(t^2)
+\end{equation}
+in operator norm as $t \downarrow 0$, with $X = X^\dagger$ and $\Tr(X) = 0$. Let $P = \supp(\rho)$ (rank $r \ge 1$), $Q = I - P$ (rank $m = d - r$), $\rho_P = P\rho P$, and $a = \Tr(QX)$. Then $QXQ \ge 0$, $a \ge 0$, and
+\begin{equation}\label{eq:entropy-expansion-sharp}
+S(\rho_t) - S(\rho) = a\, t \log(1/t) + t\left(-\sum_{\mu_j > 0} \mu_j \log \mu_j - \Tr\big[PXP(\log \rho_P + P)\big]\right) + O\!\big(t^2 \log(1/t)\big),
+\end{equation}
+where $\mu_1 \ge \dots \ge \mu_s > 0$ are the positive eigenvalues of $QXQ$ counted with multiplicity (with $\sum_{j=1}^s \mu_j = a$, and the empty sum zero if $a=0$). Consequently, for every fixed Hermitian Hamiltonian $H$,
+\begin{equation}\label{eq:free-energy-expansion}
+F(\rho) - F(\rho_t) = \kB T\, a\, t \log(1/t) + O(t).
+\end{equation}
+In particular:
+\begin{enumerate}[leftmargin=1.8em]
+\item If $a > 0$, then $\lim_{t \downarrow 0} [F(\rho) - F(\rho_t)]/t = +\infty$.
+\item If $a = 0$, then $S(\rho_t) - S(\rho) = -t\Tr(PXP\log\rho_P) + O(t^2 \log(1/t))$ and $[F(\rho) - F(\rho_t)]/t$ has the finite one-sided limit $-\Tr(HX) - \kB T \Tr(PXP\log\rho_P)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For every unit vector $|\phi\rangle \in \mathrm{ran}(Q)$, positivity of $\rho_t$ gives $0 \le \langle\phi|\rho_t|\phi\rangle = t\langle\phi|X|\phi\rangle + O(t^2)$, so dividing by $t > 0$ and letting $t \downarrow 0$ yields $QXQ \ge 0$ and hence $a = \Tr(QXQ) \ge 0$.
+
+Write operators in the $P \oplus Q$ block decomposition:
+\begin{equation}
+\rho_t = \begin{pmatrix} \rho_P + t X_{PP} & t X_{PQ} \\ t X_{QP} & t X_{QQ} \end{pmatrix} + R_t, \qquad \|R_t\|_\infty \le C_0 t^2,
+\end{equation}
+where $\rho_P \ge \lambda_{\min} P > 0$ is invertible on $\mathrm{ran}(P)$. Define the bounded anti-Hermitian generator
+\begin{equation}
+K := \begin{pmatrix} 0 & -\rho_P^{-1} X_{PQ} \\ X_{QP}\rho_P^{-1} & 0 \end{pmatrix} = -K^\dagger,
+\end{equation}
+and the unitary family $U_t := \exp(tK) = I + tK + O(t^2)$. Direct block multiplication gives
+\begin{equation}
+\rho K - K\rho = \begin{pmatrix} 0 & -X_{PQ} \\ 0 & 0 \end{pmatrix} - \begin{pmatrix} 0 & 0 \\ X_{QP} & 0 \end{pmatrix} = -\begin{pmatrix} 0 & X_{PQ} \\ X_{QP} & 0 \end{pmatrix},
+\end{equation}
+so $X + \rho K - K\rho = \mathrm{diag}(X_{PP}, X_{QQ})$. Therefore the unitarily equivalent state $\tilde{\rho}_t := U_t^\dagger \rho_t U_t$ satisfies
+\begin{equation}\label{eq:sw-block-diag}
+\tilde{\rho}_t = D_t + E_t, \qquad D_t := \begin{pmatrix} \rho_P + t X_{PP} & 0 \\ 0 & t X_{QQ} \end{pmatrix}, \qquad \|E_t\|_\infty \le C t^2,
+\end{equation}
+for a constant $C$ depending only on $\rho$, $X$, and $C_0$, for all $t \in [0, 1]$.
+
+Let $\lambda_1^\downarrow(A) \ge \dots \ge \lambda_d^\downarrow(A)$ denote eigenvalues in nonincreasing order. For sufficiently small $t > 0$, all $r$ eigenvalues of $\rho_P + t X_{PP}$ satisfy $\lambda_i(\rho_P + t X_{PP}) \ge \lambda_{\min}/2$, whereas all $m$ eigenvalues of $t X_{QQ}$ satisfy $t\mu_j \le t\|X_{QQ}\|_\infty < \lambda_{\min}/4$. Because $\tilde{\rho}_t$ and $\rho_t$ are isospectral, Weyl's perturbation inequality~\cite{kato1995} applied to~\eqref{eq:sw-block-diag} yields:
+\begin{itemize}[leftmargin=1.6em]
+\item \emph{Support eigenvalues ($i = 1, \dots, r$):} $|\lambda_i^{(P)}(t) - \lambda_i(\rho_P + t X_{PP})| \le C t^2$, and both lie in $[\lambda_{\min}/3, 1]$ for small $t$. Since $f(x) = -x\log x$ is smooth on $[\lambda_{\min}/3, 1]$, we obtain
+\begin{align}
+\sum_{i=1}^r f\big(\lambda_i^{(P)}(t)\big)
+&= -\Tr\big[(\rho_P + t X_{PP})\log(\rho_P + t X_{PP})\big] + O(t^2) \nonumber\\
+&= S(\rho) - t\Tr\big[X_{PP}(\log\rho_P + P)\big] + O(t^2),
+\end{align}
+using the standard trace derivative $\left.\frac{d}{dt}\right|_{t=0} \Tr[f(A + tB)] = \Tr[B f'(A)]$ for $A > 0$.
+\item \emph{Positive kernel directions ($\mu_j > 0$, $j = 1, \dots, s$):} $|\lambda_j^{(Q)}(t) - t\mu_j| \le C t^2$, so $\lambda_j^{(Q)}(t) = t\mu_j(1 + O(t))$ and
+\begin{align}
+-\lambda_j^{(Q)}(t)\log \lambda_j^{(Q)}(t)
+&= -t\mu_j(1+O(t))\big(\log t + \log\mu_j + O(t)\big) \nonumber\\
+&= t\mu_j \log(1/t) - t\mu_j\log\mu_j + O\!\big(t^2 \log(1/t)\big).
+\end{align}
+\item \emph{Zero kernel directions ($\mu_j = 0$, $j = s+1, \dots, m$):} Because $\rho_t \ge 0$, Weyl's inequality gives $0 \le \lambda_j^{(Q)}(t) \le C t^2$. On $[0, e^{-1}]$, the function $x \mapsto -x\log x$ is strictly increasing, so once $C t^2 \le e^{-1}$,
+\begin{equation}
+0 \le -\lambda_j^{(Q)}(t)\log \lambda_j^{(Q)}(t) \le C t^2 \log\!\big(1/(C t^2)\big) = O\!\big(t^2 \log(1/t)\big).
+\end{equation}
+\end{itemize}
+Summing all $d = r + m$ eigenvalue contributions and using $\sum_{j=1}^s \mu_j = a$ yields~\eqref{eq:entropy-expansion-sharp}. Since $\Tr[H(\rho - \rho_t)] = -t\Tr(HX) + O(t^2)$ is $O(t)$ and $O(t^2\log(1/t)) \subset O(t)$, equation~\eqref{eq:free-energy-expansion} follows immediately. When $a = 0$, $QXQ \ge 0$ and $\Tr(QXQ) = 0$ force $QXQ = 0$, so $s = 0$ and $\Tr(X_{PP}) = \Tr(X) - \Tr(X_{QQ}) = 0$, yielding the stated finite one-sided derivative.
+\end{proof}
+
+\begin{remark}[Refined coefficient and spectral entropy]\label{rem:refined}\leavevmode\newline
+Writing $p_j = \mu_j/a$ and $H(p) = -\sum_{j=1}^s p_j\log p_j$ for $a > 0$, the kernel contribution in~\eqref{eq:entropy-expansion-sharp} takes the form
+\begin{equation}
+a\, t \log(1/t) + a\, t\,[H(p) - \log a] + O\!\big(t^2 \log(1/t)\big),
+\end{equation}
+while the support contribution is $-t\Tr(X_{PP}\log\rho_P) + a\,t + O(t^2)$ (using $\Tr(X_{PP}) = -a$). The spectral entropy $H(p)$ can grow as $\log d_Q$ with the number of leakage modes, but cannot change an exponential decay rate whenever $\log d_Q = o(\ell)$. Note also that off-diagonal blocks $PXQ + QXP$ do not enter the leading coefficient $a$: positivity of $\rho_t$ imposes the Schur-complement bound and $U_t$ eliminates them to first order, so they contribute only at $O(t^2\log(1/t))$ or via the $O(t)$ energy/support terms.
+\end{remark}
+
+\begin{corollary}[GKLS support-crossing formula]\label{cor:gkls}
+Let $L$ be a GKLS generator on $\cH$,
+\begin{equation}
+L(\rho) = -i[K, \rho] + \sum_j \gamma_j\, \cD[L_j](\rho), \qquad \cD[L_j](\rho) = L_j \rho L_j^\dagger - \frac{1}{2}\{L_j^\dagger L_j, \rho\},
+\end{equation}
+with Hermitian $K$ and rates $\gamma_j \ge 0$. Then
+\begin{equation}\label{eq:gkls-sum-rule}
+a_L(\rho) = \sum_j \gamma_j \Tr\!\big[Q L_j \rho L_j^\dagger\big] = \sum_j \gamma_j \|Q L_j \sqrt{\rho}\|_2^2 \ge 0.
+\end{equation}
+If $\rho$ is faithful on $P$, then $a_L(\rho) = 0$ if and only if $Q L_j P = 0$ for every $j$ with $\gamma_j > 0$.
+\end{corollary}
+
+\begin{proof}
+Since $Q\rho = \rho Q = 0$, cyclicity of the trace gives $\Tr(Q[K,\rho]) = \Tr(QK\rho) - \Tr(Q\rho K) = \Tr(\rho Q K) - 0 = 0$, and identically $\Tr(Q\{L_j^\dagger L_j, \rho\}) = 0$. Only $\gamma_j \Tr(Q L_j \rho L_j^\dagger)$ survives; using $Q = Q^2 = Q^\dagger$ and $\rho = \sqrt{\rho}\sqrt{\rho}^\dagger$ yields $\Tr[(Q L_j \sqrt{\rho})(Q L_j \sqrt{\rho})^\dagger] = \|Q L_j \sqrt{\rho}\|_2^2$. Because $\gamma_j \ge 0$, $a_L(\rho) = 0$ holds iff $Q L_j \sqrt{\rho} = 0$ for every $j$ with $\gamma_j > 0$; faithfulness on $P$ makes $\sqrt{\rho}$ invertible on $\mathrm{ran}(P)$, proving $Q L_j \sqrt{\rho} = 0 \iff Q L_j P = 0$.
+\end{proof}
+
+Corollary~\ref{cor:gkls} upgrades qualitative code invariance into an exact thermodynamic coefficient. A Hamiltonian $K$ may rotate $P$ into $Q$ and produce leaked population $\Tr(Q\rho_t) = t^2\Tr(Q K \rho K) + O(t^3)$ at second order, yet unitary rotation preserves spectrum and cannot create the first-order kernel eigenvalues driving the $t\log(1/t)$ singularity.
+
+\section{Exact-refresh power and the singular rapid limit}
+
+We adopt an explicit, fully specified fresh-resource-cell thermodynamic ledger~\cite{brandao2013,vacanti2015,eriksson2026maintenance}. At the end of a free evolution interval $\tau > 0$ taking $\rho$ to $\rho_\tau = T_\tau(\rho)$, the system may interact with a thermal bath in its Gibbs state $\gamma_B$ and finite-dimensional fresh resource cells $\{\omega_j\}$ via any global unitary $U$ commuting with the sum of Hamiltonians $H + H_B + \sum_j H_{R_j}$ (and preserving fermion parity in Section~\ref{sec:ssh}). The ledger cost $W_\tau$ is the total decrease of the resource marginals' nonequilibrium free energies $\sum_j [F(\omega_j) - F(\Omega_{f,R_j})]$; residual bath athermality and final multipartite correlations are discarded and not credited back. By the standard multipartite relative-entropy identity (Appendix~\ref{app:ledger}), every exact restoration $\rho_\tau \mapsto \rho$ satisfies
+\begin{equation}
+W_\tau \ge F(\rho) - F(\rho_\tau),
+\end{equation}
+and a single fresh resource cell initialized in $\rho$ together with an energy-conserving $\mathrm{SWAP}$ attains equality. Therefore the optimal fixed-period exact-refresh power in this operational class is
+\begin{equation}\label{eq:optimal-power}
+P_\tau^*(\rho, L) = \frac{F(\rho) - F(T_\tau \rho)}{\tau}.
+\end{equation}
+This equality prices preloaded target-state cells; it does not claim an autonomous work-only controller without target-state preparation. Nevertheless, restricting the controller to a smaller subset of operations can only increase cost, so any divergence of $P_\tau^*$ remains a valid lower bound for stricter exact-refresh classes.
+
+\begin{theorem}[Singular rapid-maintenance dichotomy]\label{thm:dichotomy}
+Let $a = a_L(\rho) = \Tr[QL(\rho)]$.
+\begin{enumerate}[leftmargin=1.8em]
+\item If $a > 0$, then for every fixed $\tau_{\max} > 0$ there exists $M < \infty$ such that
+\begin{equation}\label{eq:uniform-rapid-power}
+\big|P_\tau^*(\rho, L) - \kB T\, a \log(1/\tau)\big| \le M \qquad \forall\, \tau \in (0, \tau_{\max}],
+\end{equation}
+and hence $\lim_{\tau \downarrow 0} P_\tau^*(\rho, L) = +\infty$.
+\item If $a = 0$, then $P_\tau^*(\rho, L) = O(1)$ and $\lim_{\tau \downarrow 0} P_\tau^*(\rho, L) = -\Tr(H L(\rho)) - \kB T \Tr(P L(\rho) P \log\rho_P)$ is finite. This includes Hamiltonian rotations of the support and dissipative support extension starting at order $\tau^2$ or higher.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Since $T_\tau(\rho) = \exp(\tau L)\rho$ is smooth for $\tau \ge 0$, Theorem~\ref{thm:boundary-expansion} applies with $X = L(\rho)$. Dividing~\eqref{eq:free-energy-expansion} by $\tau$ yields $P_\tau^*(\rho, L) = \kB T\, a \log(1/\tau) + R(\tau)$ where $R(\tau)$ is continuous on $(0, \tau_{\max}]$ and has a finite limit as $\tau \downarrow 0$ (explicitly given by~\eqref{eq:entropy-expansion-sharp}), hence $|R(\tau)| \le M$ uniformly on $(0, \tau_{\max}]$. When $a = 0$, the $O(\tau^2\log(1/\tau))$ kernel remainder vanishes upon division by $\tau$, leaving the finite one-sided derivative.
+\end{proof}
+
+Arbitrarily weak first-order leakage ($a > 0$) and strictly zero first-order leakage ($a = 0$) are therefore not perturbatively equivalent in the rapid exact-maintenance limit.
+
+\begin{theorem}[Periodic threshold-corridor law]\label{thm:corridor}
+Assume $a = a_L(\rho) > 0$, and let $q(t) := \Tr[Q T_t(\rho)]$. Fix $\tau_{\max} > 0$ small enough that $q'(t) > 0$ on $[0, \tau_{\max}]$ (possible since $q'(0) = a > 0$ and $q$ is smooth). For every $0 < r \le q(\tau_{\max})$, let $\tau_r \in (0, \tau_{\max}]$ be the unique time with $q(\tau_r) = r$ (the largest period in $(0, \tau_{\max}]$ keeping $q(t) \le r$ throughout $[0, \tau]$). Define the optimal periodic exact-refresh power compatible with tolerance $r$ by
+\begin{equation}
+P_{\mathrm{per}}(r) := \inf_{0 < \tau \le \tau_r} P_\tau^*(\rho, L).
+\end{equation}
+Then $\tau_r = r/a + O(r^2)$ and
+\begin{equation}
+P_{\mathrm{per}}(r) = \kB T\, a \log(1/r) + O(1) \qquad (r \downarrow 0).
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Since $q(t) = a t + O(t^2)$ with $q'(t) > 0$ on $[0, \tau_{\max}]$, the inverse function theorem gives $\tau_r = r/a + O(r^2)$ as $r \downarrow 0$. By~\eqref{eq:uniform-rapid-power}, $|P_\tau^*(\rho, L) - \kB T\, a \log(1/\tau)| \le M$ uniformly for all $\tau \in (0, \tau_{\max}]$. Hence for every $0 < \tau \le \tau_r \le \tau_{\max}$,
+\begin{equation}
+P_\tau^*(\rho, L) \ge \kB T\, a \log(1/\tau) - M \ge \kB T\, a \log(1/\tau_r) - M,
+\end{equation}
+while evaluating at $\tau = \tau_r$ gives $P_{\mathrm{per}}(r) \le P_{\tau_r}^*(\rho, L) \le \kB T\, a \log(1/\tau_r) + M$. Because $\log(1/\tau_r) = \log(1/r) + \log a + O(r)$, absorbing $\pm M + \kB T\, a \log a + O(r)$ into $O(1)$ proves the theorem.
+\end{proof}
+
+\section{Block-respecting leakage and dimension control}\label{sec:block}
+
+In our microscopic SSH family, the secular Davies dynamics maps every initial logical state $\rho = P\rho P$ into a strict direct sum of logical and bulk blocks (proved rigorously in Lemma~\ref{lem:block-decoupling}):
+\begin{equation}\label{eq:direct-sum}
+\rho_t = (1 - q_t)\,\sigma_t \oplus q_t\,\chi_t,
+\end{equation}
+where $q_t = \Tr(Q\rho_t) \in [0, 1]$, $\sigma_t = P\rho_t P / (1 - q_t)$ (for $q_t < 1$), and $\chi_t = Q\rho_t Q / q_t$ (for $q_t > 0$) are normalized density matrices on $\mathrm{ran}(P)$ and $\mathrm{ran}(Q)$. The von Neumann entropy decomposes identically as
+\begin{equation}\label{eq:direct-sum-entropy}
+S(\rho_t) = h_2(q_t) + (1 - q_t) S(\sigma_t) + q_t S(\chi_t),
+\end{equation}
+where $h_2(q) = -q\log q - (1-q)\log(1-q)$ is the binary entropy.
+
+\begin{proposition}[Leakage entropy bounds]\label{prop:dim-control}
+For any direct-sum state~\eqref{eq:direct-sum} with $0 < q_t < 1$ and leakage-block dimension $\dim\mathrm{ran}(Q) \le d_Q$,
+\begin{equation}
+h_2(q_t) + (1 - q_t) S(\sigma_t) \le S(\rho_t) \le h_2(q_t) + (1 - q_t) S(\sigma_t) + q_t \log d_Q,
+\end{equation}
+and the binary entropy obeys the exact elementary bounds
+\begin{equation}\label{eq:h2-bounds}
+q_t \log(1/q_t) \le h_2(q_t) \le q_t\big[\log(1/q_t) + 1\big].
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+The entropy bounds follow from~\eqref{eq:direct-sum-entropy} and $0 \le S(\chi_t) \le \log d_Q$. For~\eqref{eq:h2-bounds}, $-(1-q)\log(1-q) \ge 0$ gives the lower bound, while $\log(1/u) \le 1/u - 1$ for $u = 1 - q \in (0, 1)$ gives $-(1-q)\log(1-q) = u\log(1/u) \le u(1/u - 1) = q$, yielding the upper bound.
+\end{proof}
+
+When $d_Q$ grows subexponentially in membrane width $\ell$ (here linearly, $d_{Q,\ell} = 4\ell$), the dimension factor $q_t \log d_{Q,\ell}$ cannot alter the asymptotic exponential rate in $\ell$.
+
+\section{Fixed-parity dual-rail SSH code and spectral non-resonance}\label{sec:ssh}
+
+We now construct a microscopic topological code in which desired logical transitions and unwanted zero-mode-to-bulk leakage carry distinct geometric powers of the localization factor. Take two identical odd Su--Schrieffer--Heeger (SSH) fermionic rails~\cite{su1979} indexed by $r \in \{0, 1\}$, each comprising $\ell + 1$ sublattice-$A$ sites $A_{r,0}, \dots, A_{r,\ell}$ and $\ell$ sublattice-$B$ sites $B_{r,0}, \dots, B_{r,\ell-1}$ ($\ell \ge 1$). The number-conserving one-particle Hamiltonian on the $(4\ell + 2)$-dimensional single-fermion sector $\cH_{1,\ell} = \cH_{\text{rail }0} \oplus \cH_{\text{rail }1}$ is
+\begin{equation}\label{eq:ssh-hamiltonian}
+H_\ell = \sum_{r \in \{0,1\}} \left[\Delta_r N_r + \sum_{j=0}^{\ell-1}\big(t_1 a_{r,j}^\dagger b_{r,j} + t_2 a_{r,j+1}^\dagger b_{r,j} + \mathrm{h.c.}\big)\right],
+\end{equation}
+with $N_r = \sum_{j=0}^\ell a_{r,j}^\dagger a_{r,j} + \sum_{j=0}^{\ell-1} b_{r,j}^\dagger b_{r,j}$ and real positive parameters satisfying
+\begin{equation}\label{eq:ssh-params}
+0 < t_1 < t_2, \qquad \zeta := \frac{t_1}{t_2} \in (0, 1), \qquad \Delta_0 > t_1 + t_2, \qquad \delta := \Delta_1 - \Delta_0 > 2(t_1 + t_2).
+\end{equation}
+Each odd rail hosts an exact zero-hopping edge mode supported exclusively on sublattice $A$:
+\begin{equation}\label{eq:zero-mode}
+f_{0,r}^\dagger = \sum_{j=0}^\ell \psi_j\, a_{r,j}^\dagger, \qquad \psi_j = N_\ell (-\zeta)^j, \qquad N_\ell^2 = \frac{1 - \zeta^2}{1 - \zeta^{2\ell+2}},
+\end{equation}
+at single-particle energy $\Delta_r$ (indeed $t_1 \psi_j + t_2 \psi_{j+1} = 0$ for all $0 \le j \le \ell - 1$). The remaining $2\ell$ bulk single-particle modes $f_{k,\sigma,r}^\dagger$ ($k = 1, \dots, \ell$, $\sigma \in \{+,-\}$) on rail $r$ have energies $\Delta_r + \sigma s_k$, where
+\begin{equation}
+s_k = \sqrt{t_1^2 + t_2^2 + 2 t_1 t_2 \cos\!\left(\frac{k\pi}{\ell + 1}\right)} \in (t_2 - t_1,\; t_2 + t_1), \qquad s_1 > s_2 > \dots > s_\ell > t_2 - t_1 > 0.
+\end{equation}
+The logical code is the two-dimensional single-fermion subspace
+\begin{equation}
+\cH_{\mathrm{log}} = \mathrm{span}\{|0_L\rangle, |1_L\rangle\}, \qquad |0_L\rangle = f_{0,0}^\dagger |\mathrm{vac}\rangle, \qquad |1_L\rangle = f_{0,1}^\dagger |\mathrm{vac}\rangle,
+\end{equation}
+with support projector $P = |0_L\rangle\langle 0_L| + |1_L\rangle\langle 1_L|$ and bulk projector $Q = I_{\cH_{1,\ell}} - P$ of dimension $d_{Q,\ell} = 4\ell$. Both logical basis states have total fermion number $N = 1$ and odd fermion parity, so arbitrary coherent superpositions inside $\cH_{\mathrm{log}}$ are physical under fermion parity superselection~\cite{szalay2020,vidal2021}.
+
+At corresponding $A$-sublattice sites $x \in \{0, \dots, \ell\}$, we couple the two rails to a thermal reservoir via the Hermitian, fermion-parity-even, number-conserving interaction
+\begin{equation}\label{eq:system-bath-coupling}
+V_x = (S_x + S_x^\dagger) \otimes B, \qquad S_x := a_{1,x}^\dagger a_{0,x}, \qquad B = B^\dagger,
+\end{equation}
+where $B$ is a self-adjoint bath operator whose KMS spectral density $G(\omega) = \int_{-\infty}^\infty e^{i\omega t}\langle B(t)B(0)\rangle_\beta\, dt$ obeys detailed balance $G(-\omega) = e^{-\beta\omega} G(\omega)$ ($\omega \in \mathbb{R}$). Because $V_x$ conserves total fermion number $N$, the one-particle sector $\cH_{1,\ell}$ is strictly invariant. Define the single-rail boundary weight
+\begin{equation}
+w_x := |\psi_x|^2 = N_\ell^2\, \zeta^{2x}.
+\end{equation}
+
+\begin{proposition}[Exact logical and leakage sum rules]\label{prop:ssh-sum}
+For the boundary transfer $S_x = a_{1,x}^\dagger a_{0,x}$ from rail $0$ to rail $1$,
+\begin{equation}
+|\langle 1_L | S_x | 0_L \rangle|^2 = w_x^2, \qquad \sum_{k=1}^\ell \sum_{\sigma \in \{\pm\}} |\langle k,\sigma,1 | S_x | 0_L \rangle|^2 = w_x(1 - w_x).
+\end{equation}
+The reverse transfer $S_x^\dagger$ from $|1_L\rangle$ to rail $0$ obeys the identical sum rules: $|\langle 0_L | S_x^\dagger | 1_L \rangle|^2 = w_x^2$ and $\sum_{k,\sigma} |\langle k,\sigma,0 | S_x^\dagger | 1_L \rangle|^2 = w_x(1 - w_x)$.
+\end{proposition}
+
+\begin{proof}
+Expanding the site operator in the orthonormal single-particle eigenbasis of rail $r$ gives $a_{r,x} = \psi_x f_{0,r} + \sum_{k,\sigma} u_{x,k,\sigma} f_{k,\sigma,r}$, where completeness of the eigenbasis at site $A_{r,x}$ gives $|\psi_x|^2 + \sum_{k,\sigma} |u_{x,k,\sigma}|^2 = 1$, i.e., $\sum_{k,\sigma} |u_{x,k,\sigma}|^2 = 1 - w_x$. Acting on $|0_L\rangle$ yields
+\begin{equation}
+S_x |0_L\rangle = \psi_x \left(\psi_x |1_L\rangle + \sum_{k,\sigma} u_{x,k,\sigma}^* |k,\sigma,1\rangle\right).
+\end{equation}
+Taking squared moduli yields $|\langle 1_L | S_x | 0_L \rangle|^2 = |\psi_x|^4 = w_x^2$ and
+\[\sum_{k,\sigma} |\langle k,\sigma,1 | S_x | 0_L \rangle|^2 = |\psi_x|^2 \sum_{k,\sigma} |u_{x,k,\sigma}|^2 = w_x(1 - w_x).\] The reverse transfer $S_x^\dagger |1_L\rangle$ follows identically by interchanging rails $0 \leftrightarrow 1$.
+\end{proof}
+
+This sum rule is the microscopic hinge of the entire paper: the desired logical transition requires zero-mode amplitude on \emph{both} rails ($w_x^2$), whereas leakage requires zero-mode amplitude only on the occupied source rail and sums over the entire orthogonal bulk complement ($w_x(1-w_x)$).
+
+\begin{corollary}[Remote-boundary powers]\label{cor:remote-powers}
+At the remote boundary $x = \ell$, $w_{\mathrm{far}} = (1 - \zeta^2)\zeta^{2\ell}/(1 - \zeta^{2\ell+2})$ obeys, for every $\ell \ge 0$,
+\begin{equation}
+(1 - \zeta^2)\zeta^{2\ell} \le w_{\mathrm{far}} \le \zeta^{2\ell}, \qquad (1 - \zeta^2)^2 \zeta^{4\ell} \le w_{\mathrm{far}}^2 \le \zeta^{4\ell},
+\end{equation}
+and for every $\ell \ge 1$,
+\begin{equation}
+(1 - \zeta^2)^2 \zeta^{2\ell} \le w_{\mathrm{far}}(1 - w_{\mathrm{far}}) \le \zeta^{2\ell}.
+\end{equation}
+\end{corollary}
+
+\begin{proof}
+Since $1 - \zeta^{2\ell+2} \in (0, 1]$, $(1 - \zeta^2)\zeta^{2\ell} \le w_{\mathrm{far}}$. Because $\zeta^{2\ell+2} \le \zeta^2$, $1 - \zeta^2 \le 1 - \zeta^{2\ell+2}$, giving $w_{\mathrm{far}} \le \zeta^{2\ell}$. Squaring yields the bounds for $w_{\mathrm{far}}^2$. For $\ell \ge 1$, $w_{\mathrm{far}} \le \zeta^{2\ell} \le \zeta^2$, so $1 - w_{\mathrm{far}} \ge 1 - \zeta^2$; multiplying by the bounds for $w_{\mathrm{far}}$ gives the third pair of inequalities.
+\end{proof}
+
+Next we establish why the gap condition $\delta > 2(t_1+t_2)$ in~\eqref{eq:ssh-params} is essential for the Davies master equation and explicitly resolves the $s_k = 2\delta$ resonance obstruction of Version~1.
+
+\begin{proposition}[Spectral non-resonance and band separation]\label{prop:nonres}
+Let $0 < t_1 < t_2$ and $\delta = \Delta_1 - \Delta_0 > 0$, with bulk energies $s_k \in (t_2 - t_1, t_2 + t_1)$.
+\begin{enumerate}[leftmargin=1.8em]
+\item \emph{Necessary avoidance of $s_k = 2\delta$ resonance.} The signed zero-mode-to-bulk Bohr frequencies of $S_x + S_x^\dagger$ are $\Omega_{\mathrm{cross}} = \{\delta \pm s_k,\; -\delta \pm s_k : k = 1, \dots, \ell\}$. If $2\delta \in [t_2 - t_1, t_2 + t_1]$ (for instance $t_1 = 0.37$, $t_2 = 1$, $\delta = 0.5$), then the reverse-rail frequency $-\delta + s_k$ can collide with the logical frequency $+\delta$ (at $s_k = 2\delta$), breaking band separation and allowing $A(+\delta)$ to generate first-order logical-bulk coherence from coherent $\rho$.
+\item \emph{Uniform band separation under $\delta > t_1 + t_2$.} Whenever $\delta > t_1 + t_2$, none of the logical-bulk energy differences $\{\pm s_k,\, \delta \pm s_k,\, -\delta \pm s_k\}$ lies in $\{0, +\delta, -\delta\}$, every forward zero-to-bulk frequency $\delta \pm s_k$ is strictly positive, every reverse zero-to-bulk frequency $-\delta \pm s_k$ is strictly negative, and the distance from $\{\pm\delta\}$ to $\Omega_{\mathrm{cross}}$ is bounded below uniformly in $\ell$ by the bulk half-gap $t_2 - t_1 > 0$.
+\item \emph{Full rail disjointness under $\delta > 2(t_1 + t_2)$.} Under~\eqref{eq:ssh-params}, the entire rail-$0$ spectrum $[\Delta_0 - (t_1+t_2),\, \Delta_0 + (t_1+t_2)]$ lies strictly below the rail-$1$ spectrum $[\Delta_1 - (t_1+t_2),\, \Delta_1 + (t_1+t_2)]$. Consequently all $4\ell + 2$ eigenvalues of $H_\ell$ are strictly non-degenerate, every transition of $S_x$ (logical, zero-to-bulk, and bulk-to-bulk) has strictly positive Bohr frequency $\omega \ge \delta - 2(t_1+t_2) > 0$, and every transition of $S_x^\dagger$ has strictly negative Bohr frequency $-\omega < 0$, so $S_x$ and $S_x^\dagger$ never share a Bohr frequency.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Part~(1) follows by setting $-\delta + s_k = +\delta \iff s_k = 2\delta$. For Part~(2), $t_2 - t_1 < s_k < t_1 + t_2 < \delta$ implies $0 < \delta - s_k < \delta - (t_2 - t_1)$, $\delta + s_k > \delta + (t_2 - t_1)$, $-\delta + (t_2 - t_1) < -\delta + s_k < 0$, and $-\delta - s_k < -\delta - (t_2 - t_1)$. Thus every element of $\Omega_{\mathrm{cross}}$ is separated from $\pm\delta$ by at least $t_2 - t_1$, and no logical-bulk pair has energy difference in $\{0, \pm\delta\}$. For Part~(3), $\delta > 2(t_1 + t_2)$ yields $\Delta_0 + s_k < \Delta_0 + (t_1+t_2) < \Delta_1 - (t_1+t_2) < \Delta_1 - s_{k'}$ and $(\Delta_1 + \sigma' s_{k'}) - (\Delta_0 + \sigma s_k) \ge \delta - 2(t_1+t_2) > 0$ for all $k, k'$ and $\sigma, \sigma' \in \{\pm\}$. Strict monotonicity $s_1 > \dots > s_\ell > 0$ then makes all $4\ell + 2$ one-particle energies pairwise distinct.
+\end{proof}
+
+\section{Soft spectral filters, block invariance, and uniform leakage bounds}\label{sec:soft-filters}
+
+In the standard weak-coupling (Davies) limit~\cite{davies1974} at fixed finite width $\ell$ under~\eqref{eq:ssh-params} and~\eqref{eq:system-bath-coupling}, the Bohr-frequency jump operators $A(\omega) = \sum_{E_\beta - E_\alpha = \omega} |\alpha\rangle\langle\alpha|(S_x + S_x^\dagger)|\beta\rangle\langle\beta|$ yield the covariant GKLS generator
+\begin{equation}\label{eq:davies-gen}
+L_\ell(X) = -i[H_\ell + H_{\mathrm{LS},\ell},\, X] + \sum_{\omega} G_\ell(\omega)\, \cD[A(\omega)](X), \qquad H_{\mathrm{LS},\ell} = \sum_{\omega} S_\ell(\omega)\, A(\omega)^\dagger A(\omega),
+\end{equation}
+where $G_\ell(\omega) \ge 0$ satisfies KMS detailed balance $G_\ell(-\omega) = e^{-\beta\omega} G_\ell(\omega)$ and $S_\ell(\omega) \in \mathbb{R}$ is the Lamb-shift coefficient. Because all $4\ell + 2$ one-particle eigenvalues are distinct (Proposition~\ref{prop:nonres}(3)), $A(\omega)^\dagger A(\omega)$ and therefore $H_{\mathrm{LS},\ell}$ are strictly diagonal in the energy eigenbasis of $H_\ell$.
+
+Because $\Omega_{\mathrm{cross}} \subset \pm[\delta - (t_1+t_2),\, \delta - (t_2-t_1)] \cup \pm[\delta + (t_2-t_1),\, \delta + (t_1+t_2)]$ is separated from $\pm\delta$ by $t_2 - t_1 > 0$, a continuous bath spectral density can be $\Theta(1)$ at $\pm\delta$ while being suppressed to $O(\varepsilon_\ell)$ across the entire compact zero-to-bulk frequency set $\Omega_{\mathrm{cross}}$.
+
+\begin{assumption}[Uniform soft-tail and Lamb-shift envelope]\label{ass:envelope}
+There exist width-independent constants $0 < g_- \le g_+ < \infty$, $\varepsilon_{\max} \in (0, \infty)$, and $S_{\max} \in [0, \infty)$ such that for every width $\ell \ge 1$, the tail amplitude satisfies $0 \le \varepsilon_\ell \le \varepsilon_{\max}$, the bath spectral density on every zero-to-bulk frequency $\omega \in \Omega_{\mathrm{cross}}$ satisfies the two-sided envelope
+\begin{equation}\label{eq:tail-envelope}
+g_- \varepsilon_\ell \le G_\ell(\omega) \le g_+ \varepsilon_\ell,
+\end{equation}
+and the Lamb-shift coefficient satisfies $|S_\ell(\omega)| \le S_{\max}$ on $\{\pm\delta\} \cup \Omega_{\mathrm{cross}}$.
+\end{assumption}
+
+For instance, a continuous positive KMS spectral density built from a raised-cosine passband around $|\omega| = \delta$ of half-width $(t_2 - t_1)/2$ plus $\varepsilon_\ell (1 + (\omega/\Omega_c)^2)^{-1}$ (explicitly evaluated in Section~\ref{sec:numerics}) satisfies~\eqref{eq:tail-envelope} with explicit width-independent $g_-, g_+ > 0$. If only the upper bound in~\eqref{eq:tail-envelope} holds, all upper bounds below remain valid verbatim.
+
+\begin{theorem}[Uniform microscopic leakage bounds]\label{thm:uniform-leakage}
+Under~\eqref{eq:ssh-params} and Assumption~\ref{ass:envelope}, let $\rho = P\rho P$ be any logical density matrix with populations $p_0 = \langle 0_L|\rho|0_L\rangle$, $p_1 = \langle 1_L|\rho|1_L\rangle$ ($p_0 + p_1 = 1$, arbitrary logical coherence). Then the outward support-leakage rate $a_{\ell,x}(\rho) = \Tr[Q L_\ell(\rho)]$ satisfies
+\begin{equation}\label{eq:leakage-bounds-x}
+g_- \varepsilon_\ell\, w_x(1 - w_x) \le a_{\ell,x}(\rho) \le g_+ \varepsilon_\ell\, w_x(1 - w_x).
+\end{equation}
+In particular, at the remote boundary $x = \ell$ ($\ell \ge 1$),
+\begin{equation}\label{eq:leakage-bounds-far}
+g_- \varepsilon_\ell (1 - \zeta^2)^2 \zeta^{2\ell} \le a_{\ell,\mathrm{far}}(\rho) \le g_+ \varepsilon_\ell\, \zeta^{2\ell}.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+By Corollary~\ref{cor:gkls}, $a_{\ell,x}(\rho) = \sum_\omega G_\ell(\omega)\Tr[Q A(\omega) \rho A(\omega)^\dagger]$. By Proposition~\ref{prop:nonres}(3), positive-frequency jumps act strictly from rail $1 \to 0$ (decreasing energy by $\omega > 0$) and negative-frequency jumps act strictly from rail $0 \to 1$ (increasing energy by $|\omega|$). For any fixed Bohr frequency $\omega$, $Q A(\omega) P$ acts solely on either $|0_L\rangle$ or $|1_L\rangle$ (never both, since their frequencies lie in opposite-sign bands!), so logical coherences $|0_L\rangle\langle 1_L|$ drop out identically from $Q A(\omega) \rho A(\omega)^\dagger$. Summing over the orthogonal bulk eigenstates $|k,\sigma,1\rangle$ (from $|0_L\rangle$, frequencies $-(\delta + \sigma s_k)$) and $|k,\sigma,0\rangle$ (from $|1_L\rangle$, frequencies $\delta - \sigma s_k$) gives
+\begin{equation}
+a_{\ell,x}(\rho) = p_0 \sum_{k,\sigma} G_\ell(-\delta - \sigma s_k)\, w_x |u_{x,k,\sigma}|^2 + p_1 \sum_{k,\sigma} G_\ell(\delta - \sigma s_k)\, w_x |u_{x,k,\sigma}|^2.
+\end{equation}
+Applying~\eqref{eq:tail-envelope}, Proposition~\ref{prop:ssh-sum}, and $p_0 + p_1 = 1$ yields~\eqref{eq:leakage-bounds-x}; Corollary~\ref{cor:remote-powers} yields~\eqref{eq:leakage-bounds-far}.
+\end{proof}
+
+We now address a subtle point raised in Version~1's review: when $\zeta = t_1/t_2 > 1/3$, the bulk bandwidth $2 t_1$ exceeds the half-gap $t_2 - t_1$, so a zero-to-bulk Bohr frequency $\delta \pm s_m$ can coincide with a bulk-to-bulk Bohr frequency $\delta + \sigma' s_{k'} - \sigma s_k$, causing a single Davies jump operator to take the combined form $A(\omega) = J_{\mathrm{cross}}(\omega) + J_{\mathrm{bulk}}(\omega)$ (with $J_{\mathrm{cross}} = Q J_{\mathrm{cross}} P$ or $P J_{\mathrm{cross}} Q$, and $J_{\mathrm{bulk}} = Q J_{\mathrm{bulk}} Q$). We prove that on the invariant subspace containing $\rho_t$, all cross terms between $J_{\mathrm{cross}}$ and $J_{\mathrm{bulk}}$ vanish \emph{identically} for every $\zeta \in (0, 1)$.
+
+\begin{lemma}[Exact block-diagonal invariance and collision decoupling]\label{lem:block-decoupling}
+Assume~\eqref{eq:ssh-params}, and define the energy-difference subspace
+\begin{equation}
+\cV_{\{0,\pm\delta\}} := \bigoplus_{\omega \in \{0, +\delta, -\delta\}} \ker(\ad_{H_\ell} - \omega) \subset \mathcal{B}(\cH_{1,\ell}).
+\end{equation}
+Then:
+\begin{enumerate}[leftmargin=1.8em]
+\item \emph{Exact direct-sum invariance.} Every $X \in \cV_{\{0,\pm\delta\}}$ is strictly block-diagonal: $P X Q = 0$ and $Q X P = 0$. Since $L_\ell$ commutes with $\ad_{H_\ell}$, $\cV_{\{0,\pm\delta\}}$ is $L_\ell$-invariant, so for every initial logical state $\rho = P\rho P$ (including arbitrary logical coherence), $\rho_t = T_t^{(\ell)}(\rho)$ satisfies~\eqref{eq:direct-sum} for all $t \ge 0$.
+\item \emph{Exact decoupling of bulk-bulk/crossing collisions for all $\zeta \in (0,1)$.} At every Bohr frequency $\omega \in \Omega_{\mathrm{cross}}$, decompose $A(\omega) = J_{\mathrm{cross}}(\omega) + J_{\mathrm{bulk}}(\omega)$. Then for every $X \in \cV_{\{0,\pm\delta\}}$,
+\begin{equation}\label{eq:dissipator-split}
+\cD[A(\omega)](X) = \cD[J_{\mathrm{cross}}(\omega)](X) + \cD[J_{\mathrm{bulk}}(\omega)](X).
+\end{equation}
+Consequently, on $\cV_{\{0,\pm\delta\}}$, $L_\ell$ splits \emph{identically} as
+\begin{equation}\label{eq:L-split}
+L_\ell\big|_{\cV_{\{0,\pm\delta\}}} = \big(B_\ell + C_\ell^{\mathrm{cross}}\big)\big|_{\cV_{\{0,\pm\delta\}}},
+\end{equation}
+where $B_\ell := -i[H_\ell + H_{\mathrm{LS},\ell}, \cdot] + \cL_{\mathrm{log}} + \cL_{\mathrm{bulk}}$ is a block-preserving CPTP GKLS generator (including the full diagonal Lamb shift $H_{\mathrm{LS},\ell}$) and $C_\ell^{\mathrm{cross}} := \sum_{\omega \in \Omega_{\mathrm{cross}}} G_\ell(\omega)\,\cD[J_{\mathrm{cross}}(\omega)]$ is the pure standalone crossing dissipator.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) By Proposition~\ref{prop:nonres}(2), no logical eigenstate $|r_L\rangle$ and bulk eigenstate $|k,\sigma,r'\rangle$ have energy difference in $\{0, +\delta, -\delta\}$, so $P X Q = Q X P = 0$ for every $X \in \cV_{\{0,\pm\delta\}}$. Every Davies generator commutes with $\ad_{H_\ell}$, so $T_t^{(\ell)}(\cV_{\{0,\pm\delta\}}) \subset \cV_{\{0,\pm\delta\}}$. Since $\rho = P\rho P \in \cV_{\{0,\pm\delta\}}$, $\rho_t$ is strictly block-diagonal for all $t \ge 0$.
+
+(2) Fix $\omega \in \Omega_{\mathrm{cross}}$ and write $J_c = J_{\mathrm{cross}}(\omega)$, $J_b = J_{\mathrm{bulk}}(\omega)$. There are two cases:
+\begin{itemize}[leftmargin=1.6em]
+\item \emph{Outward jump ($J_c = Q J_c P$, $J_b = Q J_b Q$):} First, $J_b^\dagger J_c = 0$ identically: any nonzero matrix element would require $J_c$ (originating from a zero mode at energy $\Delta_r$) and $J_b$ (originating from a bulk mode at energy $\Delta_r + \sigma s_k$) to land in the \emph{same} output eigenstate $|m,\sigma_m,\bar{r}\rangle$ at the same Bohr frequency $\omega$, forcing $E_{\mathrm{bulk}} = E_{\mathrm{out}} - \omega = E_{\mathrm{zero}}$, contradicting $s_k > t_2 - t_1 > 0$. Thus $A(\omega)^\dagger A(\omega) = J_c^\dagger J_c + J_b^\dagger J_b$ with zero cross terms. Second, for any $X = PXP + QXQ \in \cV_{\{0,\pm\delta\}}$, $J_c X J_b^\dagger = Q J_c (P X Q) J_b^\dagger Q = 0$, so $A(\omega) X A(\omega)^\dagger = J_c X J_c^\dagger + J_b X J_b^\dagger$, proving~\eqref{eq:dissipator-split}.
+\item \emph{Inward (KMS-reverse) jump ($J_c = P J_c Q$, $J_b = Q J_b Q$):} Here $P Q = 0$ immediately gives $J_b^\dagger J_c = 0$, so $A(\omega)^\dagger A(\omega) = J_c^\dagger J_c + J_b^\dagger J_b$. For the sandwich term $A(\omega) X A(\omega)^\dagger$, the cross term is $P J_c (QXQ) J_b^\dagger Q + \mathrm{h.c.}$ Because $A(\omega)$ lowers energy by $\omega$, the map $Y \mapsto A(\omega) Y A(\omega)^\dagger$ preserves $\cV_{\{0,\pm\delta\}}$; moreover, its $(|r_L\rangle, |k,\sigma,r\rangle)$ matrix element picks out entries $\langle \alpha | QXQ | \beta \rangle$ with $E_\alpha - E_\beta = (E_{r_L} + \omega) - (E_{k,\sigma,r} + \omega) = -\sigma s_k \notin \{0, \pm\delta\}$, which vanish identically for every $X \in \cV_{\{0,\pm\delta\}}$. Hence $P J_c (QXQ) J_b^\dagger Q = 0$ and~\eqref{eq:dissipator-split} holds identically.
+\end{itemize}
+At $\omega = \pm\delta$, $A(\pm\delta) = J_{\mathrm{log}}(\pm\delta) + J_{\mathrm{bulk}}(\pm\delta)$ acts on orthogonal domains $P$ and $Q$, so $\cD[A(\pm\delta)]$ also splits with zero cross terms on every block-diagonal $X$. Summing over all $\omega$ yields~\eqref{eq:L-split}.
+\end{proof}
+
+\begin{remark}[Strict frequency disjointness for $\zeta \le 1/3$]\label{rem:zeta-third}
+When $\zeta \le 1/3$ (i.e., $3 t_1 \le t_2$), any three bulk energies $s_1, s_2, s_3 \in (t_2-t_1, t_2+t_1)$ satisfy $s_1 - s_2 < 2t_1 \le t_2 - t_1 < s_3 < t_2 + t_1 \le 2(t_2-t_1) < s_1 + s_2$, so bulk-to-bulk and zero-to-bulk Bohr frequencies never overlap at all ($J_{\mathrm{bulk}}(\omega) = 0$ on $\Omega_{\mathrm{cross}}$). Lemma~\ref{lem:block-decoupling} ensures that our results hold identically across the entire topological phase $\zeta \in (0, 1)$, including $\zeta = 0.37$ and $\zeta = 0.72$.
+\end{remark}
+
+\begin{lemma}[Uniform crossing-generator norm]\label{lem:crossing-norm}
+Under~\eqref{eq:ssh-params} and Assumption~\ref{ass:envelope}, let $C_\ell^{\mathrm{cross}}$ be the standalone crossing dissipator in~\eqref{eq:L-split}. On Hermitian operators with the induced trace norm,
+\begin{equation}\label{eq:crossing-norm-bound}
+\|C_\ell^{\mathrm{cross}}\|_{1 \to 1} \le 8 g_+ \varepsilon_\ell\, w_x(1 - w_x) \le C_c\, a_{\ell,x}(\rho), \qquad C_c := \frac{8 g_+}{g_-}.
+\end{equation}
+Moreover, in the interaction picture of the bare Hamiltonian $H_\ell$, there is a width-independent constant $M_* < \infty$ (depending only on $g_+$, $\varepsilon_{\max}$, $S_{\max}$, and the logical bath rates $G_\ell(\pm\delta)$) such that
+\begin{equation}\label{eq:Mstar-bound}
+\|L_\ell^{\mathrm{int}}(\rho)\|_1 \le M_* \qquad \forall\, \ell \ge 1.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+For every rank-one or general bounded jump $J$, $\|\cD[J](X)\|_1 \le \|J X J^\dagger\|_1 + \frac{1}{2}\|J^\dagger J X\|_1 + \frac{1}{2}\|X J^\dagger J\|_1 \le 2\|J\|_\infty^2 \|X\|_1$, so $\|\cD[J]\|_{1 \to 1} \le 2\|J\|_\infty^2$. Each crossing channel in $C_\ell^{\mathrm{cross}}$ is a single-mode jump (or orthogonal sum of jumps) between a zero mode and a bulk mode: there are two rail directions ($0 \to 1$ and $1 \to 0$) and their two KMS-reverse directions, four families in total. By Proposition~\ref{prop:ssh-sum}, in each family the sum of squared jump operator norms equals $\sum_{k,\sigma} w_x |u_{x,k,\sigma}|^2 = w_x(1 - w_x)$. Multiplying by the factor $2$ from $\|\cD[J]\|_{1\to 1}$ and the upper envelope $g_+ \varepsilon_\ell$ gives $\|C_\ell^{\mathrm{cross}}\|_{1\to 1} \le 8 g_+ \varepsilon_\ell w_x(1-w_x)$. Combining with the lower bound of Theorem~\ref{thm:uniform-leakage} yields $\|C_\ell^{\mathrm{cross}}\|_{1\to 1} \le C_c a_{\ell,x}(\rho)$.
+
+For~\eqref{eq:Mstar-bound}, $L_\ell^{\mathrm{int}}(\rho) = -i[P H_{\mathrm{LS},\ell} P, \rho] + \cL_{\mathrm{log}}(\rho) + C_\ell^{\mathrm{cross}}(\rho)$ (since $\cL_{\mathrm{bulk}}(\rho) = 0$). Using $H_{\mathrm{LS},\ell} = \sum_\omega S_\ell(\omega) A(\omega)^\dagger A(\omega)$ and completeness $\sum_{k,\sigma} |u_{x,k,\sigma}|^2 + w_x = 1$, the diagonal entries of $P H_{\mathrm{LS},\ell} P$ satisfy $\|P H_{\mathrm{LS},\ell} P\|_\infty \le S_{\max} w_x \le S_{\max}$, so $\|-i[P H_{\mathrm{LS},\ell} P, \rho]\|_1 \le 2 S_{\max}$. The logical dissipator has $\|\cL_{\mathrm{log}}(\rho)\|_1 \le 2(G_\ell(\delta) + G_\ell(-\delta)) w_x^2 \le 2(G_\ell(\delta) + G_\ell(-\delta))$, and $\|C_\ell^{\mathrm{cross}}(\rho)\|_1 \le 8 g_+ \varepsilon_{\max}$. Summing these width-independent bounds yields $M_*$.
+\end{proof}
+
+\begin{corollary}[Exact SSH corridor coefficient]\label{cor:ssh-corridor}
+For every fixed finite width $\ell \ge 1$ with remote-boundary coupling ($x = \ell$) and $\varepsilon_\ell > 0$, the periodic threshold-corridor power obeys
+\begin{equation}
+\lim_{r \downarrow 0} \frac{P_{\mathrm{per},\ell}(r)}{\log(1/r)} = \kB T\, a_{\ell,\mathrm{far}}(\rho) = \Theta(\varepsilon_\ell\, \zeta^{2\ell}).
+\end{equation}
+\end{corollary}
+
+\begin{proof}
+Combine Theorem~\ref{thm:corridor} with Theorem~\ref{thm:uniform-leakage}.
+\end{proof}
+
+\section{Exponent transmutation at fixed latency}\label{sec:transmutation}
+
+At any fixed finite width $\ell$ with $\varepsilon_\ell > 0$, the rapid-refresh power diverges as $\tau \downarrow 0$. A complementary and experimentally natural question fixes a short refresh period $\tau > 0$ and asks how the exact-refresh power $P_{\ell,\tau} := [F(\rho) - F(T_\tau^{(\ell)}\rho)]/\tau$ decays as the membrane width $\ell \to \infty$. Throughout this section we work at the remote boundary $x = \ell$ under~\eqref{eq:ssh-params}, Assumption~\ref{ass:envelope}, and the following explicit family conditions:
+\begin{enumerate}[leftmargin=1.8em]
+\item The logical bath rates are uniformly bounded above and below: $0 < g_{\mathrm{log},-} \le G_\ell(\pm\delta) \le g_{\mathrm{log},+} < \infty$, so the logical dissipation scale is $s_\ell := w_{\mathrm{far}}^2 = \Theta(\zeta^{4\ell})$.
+\item Detailed balance holds at all Bohr frequencies with the same inverse temperature $\beta = (\kB T)^{-1}$.
+\item The faithful logical target state $\rho = P\rho P$ ($\lambda_{\min}(\rho) > 0$) is nonthermal for the unit-strength logical Davies dissipator at temperature $T$.
+\item Setting $m := -\log \zeta > 0$, the tail amplitude satisfies $0 < \varepsilon_\ell \le \varepsilon_{\max}$ and has exponential suppression rate $q \ge 0$, i.e., $\varepsilon_\ell = \exp[-q\ell + o(\ell)]$ as $\ell \to \infty$.
+\end{enumerate}
+
+\begin{lemma}[Fixed-time leakage mass]\label{lem:fixed-time-mass}
+Set the width-independent short-time threshold
+\begin{equation}
+\tau_0 := \min\big\{1,\; (C_c M_*)^{-1}\big\} > 0,
+\end{equation}
+with $C_c$ and $M_*$ from Lemma~\ref{lem:crossing-norm}. Then for every fixed $0 < \tau \le \tau_0$ and every $\ell \ge 1$, the leaked mass $q_\ell(\tau) := \Tr[Q T_\tau^{(\ell)}(\rho)]$ satisfies
+\begin{equation}\label{eq:fixed-time-corridor}
+\frac{1}{2}\, \tau a_{\ell,\mathrm{far}} \le q_\ell(\tau) \le \frac{3}{2}\, \tau a_{\ell,\mathrm{far}}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Work in the interaction picture of $H_\ell$ (which preserves $Q$, traces, and trace norms). Since $T_t^{(\ell)}(\rho) \in \cV_{\{0,\pm\delta\}}$, Lemma~\ref{lem:block-decoupling} gives $L_\ell^{\mathrm{int}} T_t^{(\ell)}(\rho) = (B_\ell^{\mathrm{int}} + C_\ell^{\mathrm{cross}}) T_t^{(\ell)}(\rho)$. Because $B_\ell^{\mathrm{int}}$ preserves the $P$ and $Q$ blocks separately and is trace-preserving, $\Tr[Q B_\ell^{\mathrm{int}}(X)] = 0$ for every block-diagonal Hermitian $X$. Therefore
+\begin{equation}
+q_\ell'(t) = \Tr\!\big[Q C_\ell^{\mathrm{cross}} T_t^{(\ell)}(\rho)\big], \qquad q_\ell'(0) = a_{\ell,\mathrm{far}}.
+\end{equation}
+By CPTP trace-norm contractivity of $T_s^{(\ell)}$ on Hermitian operators and Lemma~\ref{lem:crossing-norm},
+\begin{equation}
+\|T_t^{(\ell)}(\rho) - \rho\|_1 \le \int_0^t \|T_s^{(\ell)} L_\ell^{\mathrm{int}}(\rho)\|_1\, ds \le t M_*.
+\end{equation}
+Hence $|q_\ell'(t) - a_{\ell,\mathrm{far}}| \le \|C_\ell^{\mathrm{cross}}\|_{1\to 1} \|T_t^{(\ell)}(\rho) - \rho\|_1 \le C_c M_* a_{\ell,\mathrm{far}}\, t$. Integrating from $0$ to $\tau \le \tau_0$ yields
+\begin{equation}
+|q_\ell(\tau) - \tau a_{\ell,\mathrm{far}}| \le \frac{1}{2} C_c M_* a_{\ell,\mathrm{far}}\, \tau^2 \le \frac{1}{2}\tau a_{\ell,\mathrm{far}},
+\end{equation}
+which gives~\eqref{eq:fixed-time-corridor}. This resummed Dyson estimate inserts $\|C_\ell^{\mathrm{cross}}\|_{1\to 1}$ once and controls all higher words uniformly via semigroup contractivity rather than mode-by-mode counting.
+\end{proof}
+
+\begin{lemma}[Uniform free-energy sandwich]\label{lem:sandwich}
+Let $0 < \tau \le \tau_0$ be fixed (with $\tau_0$ from Lemma~\ref{lem:fixed-time-mass}), let $q_\ell := q_\ell(\tau)$, and let $d_{Q,\ell} = 4\ell$. Then there exist width-independent constants $c_0(\tau) > 0$, $C_0(\tau) > 0$, $C_1(\tau) > 0$, and an integer $\ell_0(\tau) \ge 1$ such that for all $\ell \ge \ell_0(\tau)$,
+\begin{multline}\label{eq:sandwich}
+c_0(\tau) s_\ell + \frac{\kB T}{\tau}\, q_\ell \log(1/q_\ell) - C_1(\tau) q_\ell
+\;\le\; P_{\ell,\tau} \\
+\;\le\;
+C_0(\tau) s_\ell + \frac{\kB T}{\tau}\, q_\ell\big[\log(1/q_\ell) + 1 + \log d_{Q,\ell}\big] + C_1(\tau) q_\ell.
+\end{multline}
+\end{lemma}
+
+\begin{proof}
+Let $\tilde{T}_t^0 := \exp(t B_\ell)$ be the block-preserving CPTP semigroup generated by $B_\ell = -i[H_\ell + H_{\mathrm{LS},\ell}, \cdot] + \cL_{\mathrm{log}} + \cL_{\mathrm{bulk}}$, and set $\eta_\ell := \tilde{T}_\tau^0(\rho)$. Because $P H_{\mathrm{LS},\ell} P$ is diagonal in $\{|0_L\rangle, |1_L\rangle\}$, the unitary $U_\tau = \exp(-i\tau P H_{\mathrm{LS},\ell} P)$ commutes with both $H_\ell$ and $\cL_{\mathrm{log}}$. Thus $\eta_\ell = U_\tau T_\tau^{\mathrm{ideal}}(\rho) U_\tau^\dagger$, where $T_\tau^{\mathrm{ideal}}$ is the exact-filter ($\varepsilon_\ell = 0$, zero-Lamb-shift) logical semigroup; unitary invariance and $[U_\tau, H_\ell] = 0$ give $F(\eta_\ell) = F(T_\tau^{\mathrm{ideal}}(\rho))$ \emph{identically}. Since the faithful logical target $\rho$ is nonthermal for the primitive unit-strength logical dissipator and $s_\ell = w_{\mathrm{far}}^2 \to 0$, differentiability in the logical rate gives
+\begin{equation}
+\frac{F(\rho) - F(\eta_\ell)}{\tau} = c_*(\tau) s_\ell + O(s_\ell^2), \qquad c_*(\tau) > 0,
+\end{equation}
+so choosing $\ell_0(\tau)$ large enough places $[F(\rho) - F(\eta_\ell)]/\tau \in [c_0(\tau) s_\ell,\, C_0(\tau) s_\ell]$ for all $\ell \ge \ell_0(\tau)$.
+
+Because $\tilde{T}_s^0(\rho) \in \cV_{\{0,\pm\delta\}}$ for all $s \in [0, \tau]$, Lemma~\ref{lem:block-decoupling} gives $(L_\ell - B_\ell)\tilde{T}_s^0(\rho) = C_\ell^{\mathrm{cross}} \tilde{T}_s^0(\rho)$ with \emph{exact} cancellation of the diagonal Lamb shift $H_{\mathrm{LS},\ell}$. Duhamel's formula and CPTP contractivity of $T_{\tau - s}^{(\ell)}$ therefore yield
+\begin{equation}
+\|T_\tau^{(\ell)}(\rho) - \eta_\ell\|_1 \le \int_0^\tau \|C_\ell^{\mathrm{cross}} \tilde{T}_s^0(\rho)\|_1\, ds \le \tau \|C_\ell^{\mathrm{cross}}\|_{1\to 1} \le \tau C_c a_{\ell,\mathrm{far}} \le 2 C_c q_\ell,
+\end{equation}
+using Lemma~\ref{lem:crossing-norm} and Lemma~\ref{lem:fixed-time-mass}. By Lemma~\ref{lem:block-decoupling}(1), $T_\tau^{(\ell)}(\rho) = (1-q_\ell)\sigma_\ell \oplus q_\ell\chi_\ell$, and compressing to $P$ gives $\|(1-q_\ell)\sigma_\ell - \eta_\ell\|_1 \le 2 C_c q_\ell$. Since $q_\ell \le \frac{3}{2}\tau_0 g_+ \varepsilon_{\max}\zeta^{2\ell} \to 0$, choosing $\ell_0(\tau)$ so that $q_\ell \le 1/2$ gives
+\begin{equation}
+\|\sigma_\ell - \eta_\ell\|_1 \le \frac{\|(1-q_\ell)\sigma_\ell - \eta_\ell\|_1 + q_\ell \|\eta_\ell\|_1}{1 - q_\ell} \le 2(2C_c + 1) q_\ell.
+\end{equation}
+Furthermore, since $s_\ell \to 0$ at fixed $\tau$, $\|\eta_\ell - U_\tau \rho U_\tau^\dagger\|_1 = \|T_\tau^{\mathrm{ideal}}(\rho) - \rho\|_1 = O(\tau s_\ell) \to 0$ as $\ell \to \infty$ (without altering $\tau_0$). Increasing $\ell_0(\tau)$ if needed ensures both $\eta_\ell \ge \frac{1}{2}\lambda_{\min}(\rho) P$ and $\sigma_\ell \ge \frac{1}{4}\lambda_{\min}(\rho) P$ for all $\ell \ge \ell_0(\tau)$.
+
+On the set of $2\times 2$ states with eigenvalues in $[\lambda_0, 1]$ ($\lambda_0 := \lambda_{\min}(\rho)/4$), the scalar function $f(x) = -x\log x$ has $|f'(x)| = |1 + \log x| \le L_S := 1 + |\log \lambda_0|$, so Mirsky's eigenvalue inequality $\sum_j |\lambda_j(\sigma_\ell) - \lambda_j(\eta_\ell)| \le \|\sigma_\ell - \eta_\ell\|_1$ yields
+\begin{equation}
+|S(\sigma_\ell) - S(\eta_\ell)| \le L_S \|\sigma_\ell - \eta_\ell\|_1 \le 2 L_S (2C_c + 1) q_\ell.
+\end{equation}
+Let $E_* := \Delta_1 + t_1 + t_2 \ge \|H_\ell\|_\infty$ be the width-independent single-particle energy bound. Writing $F(\rho) - F(T_\tau^{(\ell)}\rho) = [F(\rho) - F(\eta_\ell)] + [F(\eta_\ell) - F(T_\tau^{(\ell)}\rho)]$ and using~\eqref{eq:direct-sum-entropy}:
+\begin{align}
+F(\eta_\ell) - F(T_\tau^{(\ell)}\rho)
+&= \Tr\big[H_\ell(\eta_\ell - \sigma_\ell)\big] + q_\ell \Tr\big[H_\ell(\sigma_\ell - \chi_\ell)\big] \nonumber\\
+&\quad + \kB T\Big[h_2(q_\ell) + \big(S(\sigma_\ell) - S(\eta_\ell)\big) - q_\ell S(\sigma_\ell) + q_\ell S(\chi_\ell)\Big].
+\end{align}
+Every analytic or bounded remainder is controlled uniformly in $\ell$:
+$|\Tr[H_\ell(\eta_\ell - \sigma_\ell)]| \le 2 E_*(2C_c + 1) q_\ell$,
+$|q_\ell \Tr[H_\ell(\sigma_\ell - \chi_\ell)]| \le 2 E_* q_\ell$,
+$|S(\sigma_\ell) - S(\eta_\ell)| \le 2 L_S (2C_c + 1) q_\ell$, and
+$|{-}q_\ell S(\sigma_\ell)| \le (\log 2) q_\ell$ (since $\dim \cH_{\mathrm{log}} = 2$).
+Combining these into the explicit width-independent constant
+\begin{equation}
+C_1(\tau) := \frac{1}{\tau}\Big(2 E_*(2C_c + 2) + \kB T\big[2 L_S(2C_c + 1) + \log 2\big]\Big),
+\end{equation}
+and inserting Proposition~\ref{prop:dim-control} ($q_\ell \log(1/q_\ell) \le h_2(q_\ell) \le q_\ell[\log(1/q_\ell)+1]$ and $0 \le q_\ell S(\chi_\ell) \le q_\ell \log d_{Q,\ell}$) yields~\eqref{eq:sandwich}.
+\end{proof}
+
+\begin{theorem}[Soft-filter exponent transmutation]\label{thm:transmutation}
+Under the hypotheses of Section~\ref{sec:transmutation}, for every fixed $0 < \tau \le \tau_0$,
+\begin{equation}\label{eq:transmutation-law}
+\lim_{\ell \to \infty} \left(-\frac{1}{\ell} \log P_{\ell,\tau}\right) = \min\{4m,\; 2m + q\}.
+\end{equation}
+More explicitly, when $q < 2m$, the leakage term dominates the ideal logical term $\Theta(\zeta^{4\ell})$ and yields $P_{\ell,\tau} = \exp[-(2m+q)\ell + o(\ell)]$; for a width-independent soft filter floor ($q = 0$), the exponential decay rate is halved from $4m$ to $2m$.
+\end{theorem}
+
+\begin{proof}
+By Theorem~\ref{thm:uniform-leakage}, Lemma~\ref{lem:fixed-time-mass}, and $\varepsilon_\ell = \exp[-q\ell + o(\ell)]$, we have
+\begin{equation}
+q_\ell(\tau) = \exp\!\big[-(2m + q)\ell + o(\ell)\big], \qquad \log(1/q_\ell) = (2m + q)\ell + o(\ell) \to +\infty.
+\end{equation}
+Because $\log(1/q_\ell) \to \infty$ while $C_1(\tau)$ is width-independent, for all sufficiently large $\ell$ the lower bound in Lemma~\ref{lem:sandwich} satisfies $(\kB T/\tau) q_\ell \log(1/q_\ell) - C_1(\tau) q_\ell \ge \frac{\kB T}{2\tau} q_\ell \log(1/q_\ell) > 0$. Meanwhile $d_{Q,\ell} = 4\ell$ gives $\log d_{Q,\ell} = O(\log\ell) = o(\log(1/q_\ell))$. Hence both the lower and upper bounds of~\eqref{eq:sandwich} are sums of a logical term $\Theta(\exp(-4m\ell))$ and a leakage term $\exp[-(2m+q)\ell + o(\ell)]$. Taking $-\ell^{-1}\log(\cdot)$ as $\ell \to \infty$ isolates the slower decay rate $\min\{4m, 2m+q\}$.
+\end{proof}
+
+\begin{corollary}[Filter-quality threshold]\label{cor:threshold}
+The ideal wide-membrane exponent $4m$ survives if and only if the soft spectral tail is suppressed at exponential rate
+\begin{equation}
+q \ge 2m \quad \Longleftrightarrow \quad \varepsilon_\ell \le \exp\!\big[-2m\ell + o(\ell)\big] = \zeta^{2\ell + o(\ell)}.
+\end{equation}
+Any width-independent fabrication floor ($q = 0$) halves the asymptotic membrane exponent regardless of how small its amplitude $\varepsilon > 0$ is.
+\end{corollary}
+
+\section{Noncommuting limits}\label{sec:noncomm}
+
+The soft-filter family displays a sharp order-of-limits obstruction between rapid control and wide membranes.
+
+\begin{theorem}[Rapid-control and wide-membrane limits do not commute]\label{thm:noncomm}
+Consider the dual-rail odd-SSH family with bath coupling strictly at the remote boundary $x = \ell$ (no near-boundary $x = 0$ bath channel), satisfying~\eqref{eq:ssh-params}, Assumption~\ref{ass:envelope}, and the Section~\ref{sec:transmutation} conditions with $0 < \varepsilon_\ell \le \varepsilon_{\max}$ and $\varepsilon_\ell = \exp[-q\ell + o(\ell)]$ for some $q \ge 0$. Then
+\begin{equation}
+\lim_{\ell \to \infty} \lim_{\tau \downarrow 0} P_{\ell,\tau} = +\infty,
+\qquad \text{whereas} \qquad
+\lim_{\tau \downarrow 0} \lim_{\ell \to \infty} P_{\ell,\tau} = 0.
+\end{equation}
+By contrast, under exact spectral filtering ($\varepsilon_\ell = 0$ for all $\ell$), the inner rapid limit is finite at every width and scales as $\Theta(\zeta^{4\ell})$, so both iterated limits vanish and commute.
+\end{theorem}
+
+\begin{proof}
+At every fixed finite $\ell \ge 1$, $\varepsilon_\ell > 0$ implies $a_{\ell,\mathrm{far}}(\rho) \ge g_- \varepsilon_\ell (1-\zeta^2)^2 \zeta^{2\ell} > 0$ by Theorem~\ref{thm:uniform-leakage}. Theorem~\ref{thm:dichotomy}(1) therefore yields $\lim_{\tau \downarrow 0} P_{\ell,\tau} = +\infty$ for every $\ell$, so the outer $\ell \to \infty$ limit is $+\infty$. Conversely, for every fixed $0 < \tau \le \tau_0$, Theorem~\ref{thm:transmutation} yields $P_{\ell,\tau} = \exp[-\min\{4m, 2m+q\}\ell + o(\ell)] \to 0$ as $\ell \to \infty$ (since $\min\{4m, 2m+q\} \ge 2m > 0$), and the subsequent $\tau \downarrow 0$ limit is $0$. (More generally, Lemma~\ref{lem:sandwich} shows that $\lim_{\ell\to\infty} P_{\ell,\tau} = 0$ holds whenever $\varepsilon_\ell \ell \zeta^{2\ell} \to 0$, whereas it fails if $\varepsilon_\ell$ grows at least as $\zeta^{-2\ell}$.) Under exact filtering ($\varepsilon_\ell = 0$), $a_{\ell,\mathrm{far}}(\rho) = 0$ at every $\ell$, so Theorem~\ref{thm:dichotomy}(2) gives the finite rapid limit $-\Tr[H_\ell \cL_{\mathrm{log}}(\rho)] - \kB T \Tr[P \cL_{\mathrm{log}}(\rho) P \log\rho_P] = \Theta(w_{\mathrm{far}}^2) = \Theta(\zeta^{4\ell})$, which vanishes as $\ell \to \infty$.
+\end{proof}
+
+\section{Scope of microscopic exactness}\label{sec:scope}
+
+The SSH theorems govern the secular Davies generators~\eqref{eq:davies-gen} obtained after the weak-coupling limit at each fixed finite width $\ell$. Under the non-resonant gap $\delta > 2(t_1 + t_2)$ of~\eqref{eq:ssh-params}, the bulk half-gap $t_2 - t_1 > 0$ gives an exact, width-independent separation between the logical frequencies $\{\pm\delta\}$ and all zero-to-bulk frequencies $\Omega_{\mathrm{cross}}$, and the self-adjoint coupling~\eqref{eq:system-bath-coupling} with continuous KMS bath spectral density ensures that every forward and reverse zero-to-bulk channel carries a positive KMS-related rate. (By contrast, a directional coupling $S_x \otimes B + S_x^\dagger \otimes B^\dagger$ with $\langle B B \rangle = 0$ would drop transitions whose energy sign opposes the bath polarity if $\delta < t_1 + t_2$, invalidating a uniform two-sided lower envelope across the entire bulk band.) We do not claim a weak-coupling convergence estimate uniform in $\ell$, nor do we interchange the weak-coupling limit with $\ell \to \infty$.
+
+Bulk-to-bulk transitions annihilate $\rho = P\rho P$ at $t = 0$ and decouple identically from crossing transitions on $\cV_{\{0,\pm\delta\}}$ for every $\zeta \in (0, 1)$ by Lemma~\ref{lem:block-decoupling}, while still participating in the full $(4\ell+2)$-dimensional evolution at $t > 0$ (as verified numerically in Section~\ref{sec:numerics}).
+
+\section{Formal, symbolic, and numerical verification}\label{sec:numerics}
+
+All verification artifacts---the standalone zero-Mathlib Lean~4.36.0 development, the AST-audited zero-float SymPy verifier, the deterministic full $(4\ell+2)$-dimensional GKLS simulation suite, and the figure-generation scripts---are publicly released under the MIT license at \url{https://github.com/lluiseriksson/support-leakage-ssh-quantum-maintenance-v2} (release tag \texttt{v1.0.0}). Table~\ref{tab:verification-scope} states the exact boundary between machine-checked Lean theorems, exact symbolic checks, and analytic proofs in the manuscript.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Verification coverage across Lean~4.36.0 (\texttt{lean -DwarningAsError=true}, 0~\texttt{sorry}, 0~custom axioms), AST-audited zero-float SymPy (\texttt{src/exact\_verifier.py}), and deterministic full GKLS numerics (\texttt{src/gkls\_numerics.py}).}
+\label{tab:verification-scope}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}p{0.31\textwidth}p{0.21\textwidth}p{0.44\textwidth}@{}}
+\toprule
+Result / Component & Verification layer & Scope verified \\
+\midrule
+Thm.~\ref{thm:boundary-expansion} (Schrieffer--Wolff + Weyl) & Analytic + SymPy & Block diag.\ \& exact $O(t)$ coeff.\ on 3D test path \\
+Cor.~\ref{cor:gkls} (GKLS sum rule \& inv.) & \textbf{Lean~4.36.0} (7 thms) & Arbitrary dim.\ $n$ over any \texttt{LinOrdField} $\alpha$ \\
+Prop.~\ref{prop:ssh-sum} \& Cor.~\ref{cor:remote-powers} & \textbf{Lean~4.36.0} (6 thms) & Arbitrary $\ell \ge 1$, $\zeta \in (0,1)$, kernel \& bounds \\
+Prop.~\ref{prop:nonres} \& Lem.~\ref{lem:block-decoupling} & \textbf{Lean~4.36.0} (5 thms) & $\delta > t_1+t_2$, $\delta > 2(t_1+t_2)$, $\zeta \le \frac{1}{3}$, $J_b^\dagger J_c = 0$ \\
+Thm.~\ref{thm:uniform-leakage}, Lem.~\ref{lem:crossing-norm}--\ref{lem:fixed-time-mass}, Cor.~\ref{cor:threshold} & \textbf{Lean~4.36.0} (4 thms) & Envelope, $C_c$ ratio, $\frac{1}{2}\tau a \le q \le \frac{3}{2}\tau a$, $\min\{4m,2m+q\}$ \\
+4D \& SSH exact witnesses & \textbf{Lean~4.36.0} (4 thms) & Constructive $\mathbb{Q}$ model, $a = 661/2500$, $a_{\mathrm{rot}}=0$ \\
+Duhamel integral \& limits & Analytic + GKLS & Lem.~\ref{lem:sandwich}, Thm.~\ref{thm:transmutation}, Thm.~\ref{thm:noncomm} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Lean 4.36.0 and zero-float SymPy verification}
+The standalone module \texttt{lean/SupportLeakageSSH.lean} (zero Mathlib, zero external imports) proves 26 named theorems over an arbitrary linearly ordered field \texttt{LinOrdField}~$\alpha$ (hence valid verbatim over $\mathbb{R}$) and instantiates \texttt{LinOrdField} constructively on exact rationals \texttt{ExactQ}. Compilation with \texttt{lean -DwarningAsError=true} and axiom inspection via \texttt{lean/AuditAxioms.lean} confirm zero \texttt{sorry}, zero warnings, zero \texttt{native\_decide}, and no custom axioms (only standard \texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}, with 10 theorems axiom-free). Independently, \texttt{src/exact\_verifier.py} passes a fail-closed AST audit (3,061 AST nodes, 0 floating-point literals, 0 \texttt{float()} calls, 0 \texttt{numpy}/\texttt{scipy} imports) and verifies exact Schrieffer--Wolff block diagonalization, the linear entropy coefficient in~\eqref{eq:entropy-expansion-sharp}, exact odd-SSH projector completeness for $\zeta \in \{37/100, 1/2, 72/100\}$ ($\ell = 1, \dots, 6$), the $s_k = 2\delta$ counterexample, and exact superoperator commutation $[\cL_{\mathrm{log}}, \ad_{P H_{\mathrm{LS},\ell} P}] = 0$.
+
+\subsection{Explicit 4D dichotomy and periodic-corridor benchmark}
+To make the abstract theorems completely reproducible, we fix $\kB T = 1$, $H_4 = \mathrm{diag}(0, 1, 2, 3)$, target $\rho = \mathrm{diag}(9/25, 16/25, 0, 0)$ (with exact rational square root $R = \mathrm{diag}(3/5, 4/5, 0, 0)$ on $P = \mathrm{diag}(1,1,0,0)$), support-rotating Hamiltonian $K = \frac{3}{10}(|0\rangle\langle 2| + |2\rangle\langle 0|) + \frac{1}{5}(|1\rangle\langle 3| + |3\rangle\langle 1|)$, and support-crossing jump ($\gamma_1 = 1$)
+\begin{equation}
+L_1 = \frac{1}{2}|2\rangle\langle 0| + \frac{1}{5}|3\rangle\langle 0| + \frac{1}{2}|2\rangle\langle 1|.
+\end{equation}
+Both Lean (\texttt{bench\_4d\_leaking\_exact}) and SymPy certify the exact leakage rate $a_L(\rho) = \frac{9}{25}(\frac{1}{4}+\frac{1}{25}) + \frac{16}{25}\cdot\frac{1}{4} = \frac{661}{2500} = 0.2644$ for $L = -i[K,\cdot] + \cD[L_1]$, and $a_{\mathrm{rot}}(\rho) = 0$ with second-order leaked mass $\frac{1}{2}\Tr[Q L_{\mathrm{rot}}^2(\rho)] = \frac{29}{500} = 0.058$ for $L_{\mathrm{rot}} = -i[K,\cdot]$. Matrix exponentiation of the exact $16\times 16$ superoperator reproduces:
+\begin{itemize}[leftmargin=1.6em]
+\item \emph{Rapid divergence ($a = 0.2644$):} Linear regression of $P_\tau^*$ against $\log(1/\tau)$ over the seven smallest times $\tau \in [10^{-7}, 3.16\times 10^{-6}]$ yields slope $0.26440079$ (error $7.86\times 10^{-7}$).
+\item \emph{Periodic corridor:} Inverting $q(\tau_r) = r$ over $r \in [10^{-6}, 10^{-2}]$ recovers corridor slope $0.264429$ (error $2.92\times 10^{-5}$); on $[10^{-4}, 10^{-1}]$, $q(t)/(at) \in [0.9965, 1.0000]$.
+\item \emph{Hamiltonian-rotation branch ($a = 0$):} Maximum entropy drift is $3.22\times 10^{-15}$, $q(t)/t$ falls to $5.80\times 10^{-9}$ at $t = 10^{-7}$, and $P_\tau^* = -7.77\times 10^{-9}$ approaches its exact finite limit $0$ (Figure~\ref{fig:spectral-4d}(b)).
+\end{itemize}
+
+\subsection{Full \texorpdfstring{$(4\ell+2)$}{(4l+2)}-dimensional dual-rail SSH Davies dynamics}
+For the SSH code we test two non-resonant parameter sets certified in Lean via \texttt{bench\_ssh\_\allowbreak params\_nonresonant}: Set~A ($t_1 = 0.37$, $t_2 = 1$, $\Delta_0 = 2$, $\Delta_1 = 5$, $\delta = 3 > 2(t_1+t_2) = 2.74$) and Set~B ($t_1 = 0.72$, $t_2 = 1$, $\Delta_0 = 2$, $\Delta_1 = 6$, $\delta = 4 > 2(t_1+t_2) = 3.44$), at $\beta = \kB T = 1$, with the explicit continuous KMS bath spectral density
+\begin{equation}
+G_\ell(\omega) = \frac{2}{1 + e^{-\beta\omega}}\left(F_{\mathrm{pass}}(|\omega|) + \frac{\varepsilon_\ell}{1 + (\omega/10)^2}\right),
+\end{equation}
+where $F_{\mathrm{pass}}(u) = \frac{1}{2}[1 + \cos(\pi|u-\delta|/h)]$ for $|u-\delta| < h := (t_2-t_1)/2$ and $0$ otherwise. We take the faithful coherent nonthermal logical target $\rho_{\mathrm{log}} = \begin{psmallmatrix} 0.35 & 0.25 \\ 0.25 & 0.65 \end{psmallmatrix}$.
+
+\begin{enumerate}[leftmargin=1.8em]
+\item \emph{Exact completeness sum rules ($\ell = 2, \dots, 40$):} Direct diagonalization of $H_\ell$ matches Corollary~\ref{cor:remote-powers} and Proposition~\ref{prop:ssh-sum} to $1.73\times 10^{-17}$ (Set~A) and $2.36\times 10^{-16}$ (Set~B); fitted log-slopes match $4\log\zeta$ and $2\log\zeta$ to $1.35\times 10^{-9}$ and $6.31\times 10^{-10}$ (Set~A) and $5.12\times 10^{-5}$ and $1.81\times 10^{-6}$ (Set~B).
+\item \emph{Full $(4\ell+2)^2$ superoperator cross-check:} At $\ell = 2$ ($100\times 100$ superoperator) and $\ell = 3$ ($196\times 196$ superoperator) for Set~B ($\zeta = 0.72 > 1/3$, $\varepsilon = 2\times 10^{-3}$, $\tau = 0.08$), exact exponentiation of the full Bohr-grouped Davies superoperator yields $\max|P\rho_\tau Q| = 0.0$ and zero bulk off-diagonal coherence ($0.0$), agreeing with the exact covariant $(4\ell+2)$-dimensional evolution to relative power error $7.66\times 10^{-14}$ ($\ell = 2$) and $0.0$ ($\ell = 3$).
+\item \emph{Full $(4\ell+2)$-dimensional fixed-latency transmutation ($\tau = 0.08$, $\ell = 2, \dots, 22$, Set~B):} As shown in Figure~\ref{fig:ssh-main}(b), exact filtering ($\varepsilon = 0$) decays at fitted rate $1.3126$ vs.\ $4m = 1.3140$ ($0.11\%$ finite-width offset); a soft floor ($q = 0$, $\varepsilon = 2\times 10^{-3}$) transmutes the rate to $0.6332$ vs.\ $2m = 0.6570$ (the $-3.6\%$ offset at $\ell \in [12,22]$ reflects the exact logarithmic prefactor $\log(1/q_\ell) = \Theta(\ell)$ in Lemma~\ref{lem:sandwich}, whose finite-$\ell$ derivative shifts the slope by $-O(1/\ell)$); an intermediate tail ($q = m$, $\varepsilon_\ell = 2\times 10^{-3}\zeta^\ell$) gives $1.0128$ vs.\ $3m = 0.9855$; and a critically suppressed tail ($q = 2m$, $\varepsilon_\ell = \zeta^{2\ell}$) restores $4m$ ($1.2757$ vs.\ $1.3140$).
+\item \emph{Full $(4\ell+2)$-dimensional rapid limit at $\ell = 8$ ($d = 34$, Set~B):} Figure~\ref{fig:ssh-main}(c) compares $\varepsilon = 2\times 10^{-3}$ against $\varepsilon = 0$ over $\tau \in [10^{-6}, 10^{-1}]$. The soft-tail refresh power diverges linearly in $\log(1/\tau)$ with fitted slope $5.53470\times 10^{-6}$, matching the exact microscopic rate $a_{8,\mathrm{far}} = 5.53453\times 10^{-6}$ to relative error $3.03\times 10^{-5}$, whereas the exact-filter curve saturates at the finite plateau $3.9396\times 10^{-5}$.
+\end{enumerate}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_ssh_maintenance.pdf}
+\caption{Full $(4\ell+2)$-dimensional dual-rail SSH verification ($\zeta = 0.72$, $\Delta_0 = 2$, $\Delta_1 = 6$, $\delta = 4 > 2(t_1+t_2)$, $\beta = \kB T = 1$, coherent logical target $\rho_{\mathrm{log}}$). \textbf{(a)}~Exact logical weight $w_{\mathrm{far}}^2 = \Theta(\zeta^{4\ell})$ versus summed zero-to-bulk weight $w_{\mathrm{far}}(1-w_{\mathrm{far}}) = \Theta(\zeta^{2\ell})$ and Corollary~\ref{cor:remote-powers} upper envelopes. \textbf{(b)}~Exact full $(4\ell+2)$-dimensional GKLS fixed-latency refresh power $P_{\ell,\tau}$ at $\tau = 0.08$, displaying exponent transmutation from $4m$ ($\varepsilon = 0$) to $3m$ ($q = m$) and $2m$ ($q = 0$), and restoration of $4m$ at the critical threshold $q = 2m$. \textbf{(c)}~Exact $34$-dimensional GKLS rapid-refresh power at fixed $\ell = 8$: soft-tail logarithmic divergence with slope $a_{8,\mathrm{far}} = 5.5345\times 10^{-6}$ versus finite exact-filter plateau.}
+\label{fig:ssh-main}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig2_spectral_and_4d.pdf}
+\caption{\textbf{(a)}~Bohr-frequency band diagram for $t_1 = 0.37$, $t_2 = 1$: when $\delta = 0.5$ ($2\delta \in [t_2-t_1, t_2+t_1]$), the reverse zero-to-bulk band $-\delta + s_k$ collides with $+\delta$; under the v2 non-resonant gap $\delta = 3.0 > 2(t_1+t_2)$, logical frequencies $\pm\delta$ are isolated from all zero-to-bulk bands by width-uniform margin $t_2 - t_1 = 0.63$. \textbf{(b)}~Explicit 4D benchmark ($a = 661/2500$ vs.\ $a = 0$ Hamiltonian rotation) confirming Theorem~\ref{thm:dichotomy} and the periodic threshold-corridor law of Theorem~\ref{thm:corridor}.}
+\label{fig:spectral-4d}
+\end{figure}
+
+\section{Relation to prior work}\label{sec:prior}
+
+Davies generators~\cite{davies1974} and Spohn's entropy-production identity~\cite{spohn1978} provide the open-system thermodynamic foundation, while Audenaert's sharp continuity bound~\cite{audenaert2007} and Grace and Guha's perturbation expansion~\cite{grace2021} characterize the boundary behavior of von Neumann entropy. Recent constructions of Lindbladians with prescribed steady states and KMS detailed balance~\cite{guo2024,chen2026} and coherence-selective reset protocols~\cite{kumar2026} address fixed points, mixing, and finite-time reset efficiency. Here the focus is complementary: the target is rank deficient, exact restoration is iterated, and the thermodynamic singularity originates directly at the initial boundary point. Thermodynamic resource theories~\cite{brandao2013,vacanti2015} and the companion maintenance-horizon framework~\cite{eriksson2026maintenance} establish the fresh-resource-cell free-energy ledger; our result shows that even this permissive controller suffers infinite rapid exact-refresh power whenever $a_L(\rho) > 0$, turning perfect spectral filtering from a technical convenience into a sharp operational phase boundary. Companion extensions treat the interaction-stable many-body filled-SSH floor~\cite{eriksson2026filled} and the operator-algebraic characterization showing that faithfulness rather than von Neumann algebra type controls the rapid-maintenance singularity~\cite{eriksson2026faithfulness}.
+
+\section{Status, limitations, and falsification}\label{sec:status}
+
+\paragraph{Proved here.}
+(1)~The universal $\kB T\, a\, t\log(1/t) + O(t)$ free-energy loss with $O(t^2\log(1/t))$ remainder for arbitrary $C^2$ paths (Theorem~\ref{thm:boundary-expansion});
+(2)~the positive GKLS support-crossing sum rule and invariant-support equivalence (Corollary~\ref{cor:gkls});
+(3)~the complete finite/infinite rapid-maintenance dichotomy and uniform periodic threshold-corridor law under the fresh-resource-cell ledger (Theorems~\ref{thm:dichotomy}--\ref{thm:corridor});
+(4)~the exact dual-rail odd-SSH completeness sum rule $w_x(1-w_x)$, remote-boundary powers, and non-resonant band separation under $\delta > 2(t_1+t_2)$ (Propositions~\ref{prop:ssh-sum}--\ref{prop:nonres}, Corollary~\ref{cor:remote-powers});
+(5)~exact direct-sum invariance and bulk-bulk/crossing collision decoupling for all $\zeta \in (0,1)$, uniform crossing-norm control, and Lamb-shift cancellation in Duhamel's formula (Theorem~\ref{thm:uniform-leakage} and Lemmas~\ref{lem:block-decoupling}--\ref{lem:sandwich});
+(6)~the soft-filter exponent transmutation law $\min\{4m, 2m+q\}$, critical threshold $q \ge 2m$, and noncommutation of $\tau \downarrow 0$ and $\ell \to \infty$ (Theorem~\ref{thm:transmutation}, Corollary~\ref{cor:threshold}, Theorem~\ref{thm:noncomm}).
+
+\paragraph{Not proved here.}
+(1)~Optimality of periodic threshold resets among arbitrary autonomous continuous-time corridor controllers;
+(2)~uniform-in-width error bounds for pre-Davies microscopic weak-coupling dynamics;
+(3)~a work-only implementation that avoids consuming preloaded target-state cells;
+(4)~interacting many-body bulk spectra (see~\cite{eriksson2026filled} for filled-SSH extensions).
+
+\paragraph{Falsification.}
+The abstract singularity is falsified if any finite-dimensional GKLS generator with $\gamma_j > 0$ and $Q L_j \sqrt{\rho} \ne 0$ fails to exhibit $\lim_{\tau\downarrow 0} P_\tau^*/\log(1/\tau) = \kB T \sum_j \gamma_j \|Q L_j \sqrt{\rho}\|_2^2$. The SSH exponent law is conditional on~\eqref{eq:ssh-params} and the two-sided spectral envelope~\eqref{eq:tail-envelope}; modifying the tail suppression rate $q$ changes the asymptotic decay exponent strictly according to $\min\{4m, 2m+q\}$.
+
+\appendix
+
+\section{Short derivation of the resource-cell ledger}\label{app:ledger}
+
+Let the global state prior to refresh be $\rho_\tau \otimes \gamma_B \otimes \bigotimes_j \omega_j$, with total product Gibbs reference $\Gamma_{\mathrm{tot}} = \gamma \otimes \gamma_B \otimes \bigotimes_j \gamma_{R_j}$ at inverse temperature $\beta = (\kB T)^{-1}$. Any global unitary $U$ commuting with $H_{\mathrm{tot}} = H + H_B + \sum_j H_{R_j}$ preserves $\Gamma_{\mathrm{tot}}$ and therefore preserves the global relative entropy $D(\Omega \| \Gamma_{\mathrm{tot}}) = \beta[F(\Omega) - F(\Gamma_{\mathrm{tot}})]$. Denoting the post-unitary global state by $\Omega_f$ with marginals $\Omega_{f,S} = \rho$, $\Omega_{f,B}$, and $\Omega_{f,R_j}$, the multipartite identity
+\begin{equation}
+D(\Omega_f \| \Gamma_{\mathrm{tot}}) = D(\rho \| \gamma) + D(\Omega_{f,B} \| \gamma_B) + \sum_j D(\Omega_{f,R_j} \| \gamma_{R_j}) + I_{\mathrm{tot}}(\Omega_f)
+\end{equation}
+(with total correlation $I_{\mathrm{tot}}(\Omega_f) \ge 0$ and bath excess free energy $F_B^{\mathrm{ex}}(\Omega_{f,B}) = \kB T\, D(\Omega_{f,B} \| \gamma_B) \ge 0$) yields
+\begin{equation}
+W_\tau := \sum_j \big[F(\omega_j) - F(\Omega_{f,R_j})\big] = F(\rho) - F(\rho_\tau) + F_B^{\mathrm{ex}}(\Omega_{f,B}) + \kB T\, I_{\mathrm{tot}}(\Omega_f) \ge F(\rho) - F(\rho_\tau).
+\end{equation}
+A single fresh copy of the system prepared in $\rho$ and swapped with $\rho_\tau$ via an energy-conserving $\mathrm{SWAP}$ attains equality with $F_B^{\mathrm{ex}} = I_{\mathrm{tot}} = 0$. For the dual-rail fermionic code of Section~\ref{sec:ssh}, the canonical graded fermionic $\mathrm{SWAP}$~\cite{szalay2020,vidal2021} is parity-even, number-conserving, and energy-conserving; on the odd-odd single-fermion sector its exchange sign $(-1)$ is purely global and cancels identically in conjugation $U(\cdot)U^\dagger$.
+
+\bibliographystyle{unsrt}
+\bibliography{references}
+
+\end{document}

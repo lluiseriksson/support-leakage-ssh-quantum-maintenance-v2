@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this software or manuscript, please cite it using these metadata."
+title: "Support Leakage Makes Rapid Quantum Maintenance Singular: Soft Spectral Filters and Exponent Transmutation in Dual-Rail SSH Codes"
+version: "1.0.0"
+date-released: "2026-12-06"
+license: "MIT"
+url: "https://airr.science/papers/ARR-2026-2PYSR8HXMA8RD8RV/"
+repository-code: "https://github.com/lluiseriksson/support-leakage-ssh-quantum-maintenance-v2"
+authors:
+  - family-names: "Eriksson"
+    given-names: "Lluis"
+    affiliation: "Independent Researcher, Östersund, Sweden"
+    email: "editor@airr.science"
+identifiers:
+  - type: url
+    value: "https://airr.science/papers/ARR-2026-2PYSR8HXMA8RD8RV/"
+    description: "Canonical AIRR.SCIENCE record ARR-2026-2PYSR8HXMA8RD8RV v2"

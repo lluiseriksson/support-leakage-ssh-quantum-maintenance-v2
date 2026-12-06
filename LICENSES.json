@@ -1,0 +1,12 @@
+{
+  "manuscript": "CC-BY-4.0",
+  "metadata": "CC0-1.0",
+  "code": [
+    {"spdx": "MIT", "path": "src"},
+    {"spdx": "MIT", "path": "lean"},
+    {"spdx": "MIT", "path": "tests"}
+  ],
+  "data": [
+    {"spdx": "CC0-1.0", "path": "data"}
+  ]
+}
